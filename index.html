@@ -389,6 +389,20 @@ header{background:var(--bg)}
 .task .chip.s-late{display:none}
 .tools2{gap:6px}
 @media(max-width:560px){.sheet .row2{grid-template-columns:1fr 1fr;gap:8px}.sheet .row2 input[type=date]{padding:9px 6px}}
+.wa-why{display:inline-flex;align-items:center;gap:4px;align-self:center}
+.pbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.board{display:grid;grid-template-columns:minmax(64px,1.2fr) repeat(5,minmax(0,1fr));gap:3px;margin-top:10px}
+.bh{font-size:11px;color:var(--ink2);text-align:center;padding:2px 0;font-weight:500}
+.bf{font-size:12px;display:flex;align-items:center;padding:0 2px;font-weight:500;line-height:1.2}
+.bc{min-height:48px;border-radius:6px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid var(--line);background:#F4F6F6}
+.bc small{font-size:10px;line-height:1.1}
+.bc.b-done{background:var(--ok-bg);border-color:#B9DCC5;color:var(--ok)}
+.bc.b-progress{background:var(--warn-bg);border-color:#EDD29A;color:var(--warn)}
+i.none{background:#D5DBDD}
+.msrow{display:flex;gap:12px;width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);background:var(--card);padding:10px 12px;border-radius:0;align-items:flex-start}
+.msrow:last-child{border-bottom:0}.msrow .t{font-weight:500}
+[dir=ltr] .msrow{text-align:left}
+.bar{display:flex}
 </style>
 </head>
 <body>
@@ -561,7 +575,7 @@ function seed(){
   T.forEach(t=>delete t.f);
   const P=seedProject();
   const V=seedV3();
-  return {users:U.concat(P.users,V.users),tasks:T.concat(P.tasks,V.tasks),...seedExtras(),lists:V.lists,listItems:V.listItems,mgrItems:V.mgrItems,settings:{roles:{}}};
+  return {users:U.concat(P.users,V.users),tasks:T.concat(P.tasks,V.tasks),...seedExtras(),lists:V.lists,listItems:V.listItems,mgrItems:V.mgrItems,milestones:seedMilestones(),settings:{roles:{}}};
 }
 function seedExtras(){
   const n=Date.now();
@@ -590,6 +604,11 @@ function seedExtras(){
     ]
   };
 }
+function seedMilestones(){ const n=Date.now(); return [
+  {id:'ms1',dept:'project',taskId:'p1',title:'صب القواعد والجسور الأرضية',floor:'الأساسات',work:'حفر وأساسات',date:today(-20),by:'u10',byName:'فادي',note:'38 متر مكعب باطون',photos:[],cost:'18000',createdAt:n-20*864e5,auto:true},
+  {id:'ms2',dept:'project',title:'صب سقف الطابق الأرضي',floor:'الطابق الأرضي',work:'هيكل (عظم)',date:today(-12),by:'u10',byName:'فادي',note:'',photos:[],cost:'',createdAt:n-12*864e5},
+  {id:'ms3',dept:'project',taskId:'p2',title:'صب سقف الطابق الأول',floor:'الطابق الأول',work:'هيكل (عظم)',date:today(-6),by:'u10',byName:'فادي',note:'',photos:[],cost:'12000',createdAt:n-6*864e5,auto:true},
+  {id:'ms4',dept:'project',title:'تمديد مواسير الصحية للطابق الأرضي',floor:'الطابق الأرضي',work:'تمديدات صحية',date:today(-3),by:'u11',byName:'عمر',note:'',photos:[],cost:'',createdAt:n-3*864e5}] }
 function seedV3(){
   const n=Date.now();
   return {
@@ -622,13 +641,14 @@ function seedProject(){
   T.forEach(t=>delete t.f);
   return {users:U,tasks:T};
 }
-const emptyMem = () => ({users:[],tasks:[],requests:[],routines:[],checks:[],personal:[],lists:[],listItems:[],mgrItems:[],settings:{roles:{}}});
+const emptyMem = () => ({users:[],tasks:[],requests:[],routines:[],checks:[],personal:[],lists:[],listItems:[],mgrItems:[],milestones:[],settings:{roles:{}}});
 const DB = {
   load(){ if(LIVE) return mem||(mem=emptyMem()); if(mem) return mem;
     try{const s=localStorage.getItem(KEY); if(s){mem=JSON.parse(s);
       if(!mem.users.some(u=>u.dept==='project') && !mem.tasks.some(t=>t.dept==='project')){ const P=seedProject(); mem.users.push(...P.users.filter(u=>!mem.users.some(x=>x.id===u.id))); mem.tasks.push(...P.tasks); this.save() }
       if(!mem.routines){ Object.assign(mem,seedExtras()); this.save() }
-      ['requests','routines','checks','personal','lists','listItems','mgrItems'].forEach(k=>mem[k]=mem[k]||[]); mem.settings=mem.settings||{roles:{}};
+      ['requests','routines','checks','personal','lists','listItems','mgrItems','milestones'].forEach(k=>mem[k]=mem[k]||[]); mem.settings=mem.settings||{roles:{}};
+      if(!mem.milestones.length && !mem._msSeeded){ mem.milestones.push(...seedMilestones()); mem._msSeeded=1; this.save() }
       if(!mem.mgrItems.length && !mem._mgrSeeded){ mem.mgrItems.push(...seedV3().mgrItems); mem._mgrSeeded=1; this.save() }
       if(!mem.users.some(u=>u.dept==='market')){ const V=seedV3(); mem.users.push(...V.users); mem.tasks.push(...V.tasks); mem.lists.push(...V.lists); mem.listItems.push(...V.listItems); this.save() }
       return mem}}catch(e){}
@@ -854,13 +874,17 @@ function projectSummary(){
   const rows=PHASES.map(ph=>{const p=ts.filter(t=>(t.fields||{}).phase===ph); const d=p.filter(t=>t.status==='done').length;
     return `<div class="prow"><span>${ph}</span><div class="bar"><i style="--w:${p.length?Math.round(d/p.length*100):0}%"></i></div><span class="muted">${d}/${p.length}</span></div>`}).join('');
   const cost=ts.reduce((s,t)=>s+(+(t.fields||{}).cost||0),0), paid=ts.reduce((s,t)=>s+(+(t.fields||{}).paid||0),0);
-  return `<div class="psum"><h3>${ic('layers',16)} سير المشروع حسب المرحلة</h3>${rows}
+  const nMs=(DB.load().milestones||[]).length;
+  return `<div class="psum"><div class="pbtns"><button class="tbtn" id="pBoard">${ic('project',15)} لوحة الطوابق</button><button class="tbtn" id="pLog">${ic('archive',15)} سجل الإنجازات${nMs?` (${nMs})`:''}</button>${canProject()?`<button class="tbtn" id="pAddMs">${ic('plus',15)} سجّل إنجاز</button>`:''}</div>
+    <h3>${ic('layers',16)} سير المشروع حسب المرحلة</h3>${rows}
     <div class="money"><div><div class="l">${ic('wallet',13)} التكاليف</div><div class="n">${money(cost)}</div></div><div><div class="l">${ic('done',13)} المدفوع</div><div class="n" style="color:var(--ok)">${money(paid)}</div></div><div><div class="l">${ic('late',13)} الباقي</div><div class="n" style="color:var(--danger)">${money(cost-paid)}</div></div></div></div>`;
 }
+function bindProjectBtns(){ if($('#pBoard')) $('#pBoard').onclick=openBoard; if($('#pLog')) $('#pLog').onclick=openLog; if($('#pAddMs')) $('#pAddMs').onclick=()=>openMilestone(null) }
 function renderList(){
   const list=filtered();
   $('#content').innerHTML = projectSummary() + (list.length ? `<div class="list">${list.map(taskCard).join('')}</div>` : `<div class="empty"><span class="eico">${ic('done',28)}</span><div>ما في مهام هون</div>${canCreate()?'<span class="small">اضغط "مهمة جديدة" لتضيف وحدة</span>':''}</div>`);
   $('#content').querySelectorAll('.task').forEach(b=>b.onclick=()=>openTask(b.dataset.id));
+  bindProjectBtns();
 }
 function renderWorkers(){
   const list=filtered(); const groups={};
@@ -950,7 +974,7 @@ function openTask(id, isNew=false, newDept=null){
     <div class="actions">
       <button class="primary" id="tSave">${isNew?'إضافة المهمة':'حفظ'}</button>
       <button id="tCancel">إلغاء</button>
-      ${!isNew?waLink(t.assignee, waTaskText(t)):''}
+      ${!isNew?(waLink(t.assignee, waTaskText(t))||`<span class="small muted wa-why">${ic('wa',13)} ${!t.assignee?'ما في مسؤول للمهمة':t.assignee===me.id?'المهمة إلك':'ما في رقم للمسؤول'}</span>`):''}
       ${!isNew?mailLink(t.assignee,taskSubj(t), waTaskText(t)):''}
       ${!isNew&&canDelete(t)?`<button class="danger" id="tDel" style="margin-right:auto">${ic('trash',15)} حذف</button>`:''}
     </div>
@@ -991,6 +1015,7 @@ function openTask(id, isNew=false, newDept=null){
     const prevStatus=t.status, prevAssignee=t._origAssignee;
     t.status=status; if(D.stages) t.stage=stage;
     if(status==='done' && prevStatus!=='done') t.doneAt=Date.now(); if(status!=='done') t.doneAt=null;
+    if(!isNew && status!==prevStatus && (status==='done'||prevStatus==='done')) autoMilestone(t,status==='done');
     const spawn = (status==='done' && prevStatus!=='done' && t.repeat && t.repeat!=='none' && !t.spawned && !isNew) ? spawnNext(t) : null;
     if(canShare()) t.sharedWith=[...document.querySelectorAll('.share input:checked')].map(i=>i.value);
     t.updatedAt=Date.now();
@@ -1040,6 +1065,7 @@ function editUser(id){
       <div><label>رقم التلفون</label><input id="uPhone" type="tel" value="${esc(u.phone)}" ${locked?'disabled':''}></div>
       <div><label>كلمة السر</label><input id="uPass" value="${isNew?String(Math.floor(100000+Math.random()*900000)):''}" placeholder="${isNew?'':'اتركها فاضية إذا ما بدك تغيّرها'}" ${locked?'disabled':''}></div>
       <div><label>الدور</label><select id="uRole" ${locked?'disabled':''}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${roleName(r)}</option>`).join('')}</select></div>
+      <div><label>${ic('mic',13)} أسماء تانية للأمر الصوتي</label><input id="uAlias" value="${esc(u.aliases||'')}" placeholder="مثلاً: عز الدين، عزو" ${locked?'disabled':''}></div>
       <div><label>${ic('globe',13)} لغة الصفحة</label><select id="uLang" ${locked?'disabled':''}><option value="ar" ${u.lang!=='fr'?'selected':''}>عربي</option><option value="fr" ${u.lang==='fr'?'selected':''}>Français</option></select></div>
       <div><label>${ic('mail',13)} الإيميل (اختياري)</label><input id="uEmail" type="email" dir="ltr" value="${esc(u.email||'')}" placeholder="name@gmail.com" ${locked?'disabled':''}></div>
       <div id="uDeptWrap"><label>القسم</label><select id="uDept" ${locked?'disabled':''}>${Object.keys(DEPTS).map(k=>`<option value="${k}" ${k===u.dept?'selected':''}>${DEPTS[k].name}</option>`).join('')}</select></div>
@@ -1056,7 +1082,7 @@ function editUser(id){
     if(data.users.some(x=>x.id!==u.id && normPhone(x.phone)===phone)) return $('#uErr').textContent='هالرقم مستخدم لموظف تاني';
     if((isNew||pass) && pass.length<6) return $('#uErr').textContent='كلمة السر لازم تكون 6 أحرف أو أرقام أو أكتر';
     const oldPhone=u.phone;
-    u.email=$('#uEmail').value.trim(); u.lang=$('#uLang').value;
+    u.email=$('#uEmail').value.trim(); u.lang=$('#uLang').value; u.aliases=$('#uAlias').value.trim();
     u.name=name; u.phone=phone; u.role=role; u.dept=['manager','assistant'].includes(role)?'':$('#uDept').value;
     if(!LIVE){ if(pass) u.password=pass; if(isNew) data.users.push(u); DB.save(); }
     const btn=$('#uSave'); btn.disabled=true; btn.textContent='لحظة…';
@@ -1490,7 +1516,7 @@ const FR_PAIRS = [
 ['الأحد','Dimanche'],['الاثنين','Lundi'],['الثلاثاء','Mardi'],['الأربعاء','Mercredi'],['الخميس','Jeudi'],['الجمعة','Vendredi'],['السبت','Samedi'],
 ['أحد','Dim'],['اثنين','Lun'],['ثلاثاء','Mar'],['أربعاء','Mer'],['خميس','Jeu'],['جمعة','Ven'],['سبت','Sam'],
 ['الشهر اللي قبل','Mois précédent'],['الشهر الجاي','Mois suivant'],['يوم','jour'],['لـ','pour'],['و','et'],
-['إثنين','Lun'],['تنبيهات','Rappels'],['واردة','Reçue'],['مرسلة','Envoyée'],['بدون تاريخ','Sans date'],['قسم المديرين','Espace direction'],['المديرين','Direction'],['بند جديد','Nouvel élément'],['ما في رقم','Pas de numéro'],['ما في مهام معلّقة عند حدا','Aucune tâche en attente'],['كل موظف عنده مهام لسا ما خلصت. اضغط واتساب، والرسالة بتطلع جاهزة فيها المتأخر وقيد التنفيذ. بعد ما تبعت ارجع لهون','Employés avec des tâches non terminées. Touchez WhatsApp : le message est prêt (en retard et en cours). Revenez ici après l’envoi'],['والمديرين','et les directeurs'],['كل','Tous les'],['بس','seulement'],['يومية','Quotidien'],['بيشوف','voit'],['جديدة','Nouvelle'],
+['إثنين','Lun'],['تنبيهات','Rappels'],['لوحة الطوابق','Tableau des étages'],['سجل الإنجازات','Journal des réalisations'],['سجّل إنجاز','Enregistrer une réalisation'],['انسجل الإنجاز','Réalisation enregistrée'],['تعديل الطوابق','Modifier les étages'],['شو انعمل؟','Qu’est-ce qui a été fait ?'],['نوع الشغل','Type de travaux'],['كل الطوابق','Tous les étages'],['كل الشغل','Tous les travaux'],['الإنجازات','Réalisations'],['من مهمة','depuis une tâche'],['لسا ما صار شي هون','Rien encore ici'],['لسا ما في إنجازات مسجلة','Aucune réalisation'],['الطابق','Étage'],['خلص','Fait'],['لسا','Pas encore'],['ما في مسؤول للمهمة','Aucun responsable'],['المهمة إلك','Tâche à vous'],['ما في رقم للمسؤول','Pas de numéro'],['أسماء تانية للأمر الصوتي','Autres noms (commande vocale)'],['ما عرفت لمين. اختار من القائمة فوق','Destinataire non reconnu. Choisissez dans la liste'],['واردة','Reçue'],['مرسلة','Envoyée'],['بدون تاريخ','Sans date'],['قسم المديرين','Espace direction'],['المديرين','Direction'],['بند جديد','Nouvel élément'],['ما في رقم','Pas de numéro'],['ما في مهام معلّقة عند حدا','Aucune tâche en attente'],['كل موظف عنده مهام لسا ما خلصت. اضغط واتساب، والرسالة بتطلع جاهزة فيها المتأخر وقيد التنفيذ. بعد ما تبعت ارجع لهون','Employés avec des tâches non terminées. Touchez WhatsApp : le message est prêt (en retard et en cours). Revenez ici après l’envoi'],['والمديرين','et les directeurs'],['كل','Tous les'],['بس','seulement'],['يومية','Quotidien'],['بيشوف','voit'],['جديدة','Nouvelle'],
 ['خيارات','Options'],['الإيميل (اختياري','E-mail (facultatif'],['التقارير و','Rapports et '],['طلبات لسا مفتوحة','Demandes encore ouvertes'],
 ['ما في','Aucun']
 ];
@@ -1588,6 +1614,108 @@ function showSendSheet(items){
 }
 
 
+/* ---- بناية نهلة: سجل الإنجازات ولوحة الطوابق ---- */
+const DEFAULT_FLOORS=['الأساسات','الطابق الأرضي','الطابق الأول','الطابق الثاني','الطابق الثالث','السطح'];
+const BOARD_WORKS=[['حفر وأساسات','أساسات'],['هيكل (عظم)','عظم'],['كهرباء','كهرباء'],['تمديدات صحية','صحية'],['تشطيبات','تشطيب']];
+const projectFloors = () => (mem?.settings?.project?.floors?.length ? mem.settings.project.floors : DEFAULT_FLOORS);
+const canProject = () => isTop(me) || inScope('project');
+const normF = x => AR(String(x||'')).replace(/\s+/g,' ').trim();
+function milestones(){ return (DB.load().milestones||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0)) }
+function msPhotos(m){ const t=m.taskId&&DB.load().tasks.find(x=>x.id===m.taskId); return [...(m.photos||[]),...((t&&t.photos)||[])] }
+function autoMilestone(t,done){
+  if(t.dept!=='project') return;
+  const ex=(DB.load().milestones||[]).find(m=>m.taskId===t.id);
+  if(done && !ex) API.put('milestones',{id:'ms'+uid(),dept:'project',taskId:t.id,title:t.title,floor:(t.fields||{}).floor||'',work:t.type||'',date:today(),by:me.id,byName:me.name,note:'',photos:[],cost:(t.fields||{}).cost||'',createdAt:Date.now(),auto:true}).catch(()=>{});
+  if(!done && ex && ex.auto) API.del('milestones',ex.id).catch(()=>{});
+}
+function boardCell(floor,work){
+  const f=normF(floor), w=work;
+  const ms=(DB.load().milestones||[]).filter(m=>normF(m.floor)===f && m.work===w);
+  const ts=DB.load().tasks.filter(t=>t.dept==='project' && normF((t.fields||{}).floor)===f && t.type===w);
+  const open=ts.filter(t=>t.status!=='done');
+  return {ms,ts,state: open.length?'progress':(ms.length||ts.some(t=>t.status==='done'))?'done':'none', date: ms[0]?.date||''};
+}
+function openBoard(){
+  const fl=projectFloors();
+  openModal(`<div class="shead"><h2>${ic('project',18)} لوحة الطوابق</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div class="small muted">كل خانة بتبيّن شو صار بالطابق. اضغط عـ أي خانة لتشوف التواريخ والصور.</div>
+    <div class="board"><div class="bh"></div>${BOARD_WORKS.map(([,s])=>`<div class="bh">${s}</div>`).join('')}
+      ${fl.map(f=>`<div class="bf">${esc(f)}</div>${BOARD_WORKS.map(([w])=>{ const c=boardCell(f,w);
+        return `<button class="bc b-${c.state}" data-f="${esc(f)}" data-w="${esc(w)}">${c.state==='done'?ic('check',16):c.state==='progress'?ic('progress',16):''}${c.date?`<small>${fmtDate(c.date)}</small>`:''}</button>` }).join('')}`).join('')}</div>
+    <div class="legend"><span><i class="done"></i>خلص</span><span><i class="open"></i>قيد التنفيذ</span><span><i class="none"></i>لسا</span></div>
+    ${me.role==='manager'?`<div class="actions"><button id="bFloors">${ic('edit',15)} تعديل الطوابق</button></div>`:''}`);
+  $('#mClose').onclick=closeModal;
+  document.querySelectorAll('.bc').forEach(b=>b.onclick=()=>openCell(b.dataset.f,b.dataset.w));
+  if($('#bFloors')) $('#bFloors').onclick=openFloors;
+}
+function openCell(f,w){
+  const c=boardCell(f,w);
+  openModal(`<div class="shead"><h2>${esc(f)} · ${esc(w)}</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    ${c.ms.length?`<h3 class="sh">${ic('done',15)} الإنجازات</h3>${c.ms.map(msRow).join('')}`:''}
+    ${c.ts.length?`<h3 class="sh">${ic('tasks',15)} المهام</h3><div class="list">${c.ts.map(taskCard).join('')}</div>`:''}
+    ${!c.ms.length&&!c.ts.length?'<div class="empty"><div>لسا ما صار شي هون</div></div>':''}
+    <div class="actions"><button id="cBack">${ic('arrowR',15)} رجوع للوحة</button>${canProject()?`<button class="primary" id="cAdd">${ic('plus',15)} سجّل إنجاز هون</button>`:''}</div>`);
+  $('#mClose').onclick=closeModal; $('#cBack').onclick=openBoard;
+  if($('#cAdd')) $('#cAdd').onclick=()=>openMilestone(null,{floor:f,work:w});
+  bindMsRows(); document.querySelectorAll('#modalRoot .task').forEach(b=>b.onclick=()=>openTask(b.dataset.id));
+}
+function openFloors(){
+  openModal(`<div class="shead"><h2>${ic('project',18)} الطوابق</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div class="small muted">كل طابق بسطر، بالترتيب من تحت لفوق.</div>
+    <textarea id="flT" rows="8">${esc(projectFloors().join('\n'))}</textarea>
+    <div class="actions"><button class="primary" id="flS">حفظ</button><button id="flB">رجوع</button></div>`);
+  $('#mClose').onclick=closeModal; $('#flB').onclick=openBoard;
+  $('#flS').onclick=()=>{ const fl=$('#flT').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!fl.length) return;
+    API.putProject({floors:fl}).then(()=>toast('انحفظت الطوابق')).catch(errToast); openBoard() };
+}
+const msRow = m => `<button class="msrow" data-ms="${m.id}">${dateStub({due:m.date,status:'open'},false)}<div class="tbody"><div class="t" data-notr>${esc(m.title)}</div>
+  <div class="meta">${m.floor?`<span>${ic('pin',13)}${esc(m.floor)}</span>`:''}${m.work?`<span>${ic('tag',13)}${esc(m.work)}</span>`:''}<span>${ic('user',13)}${esc(m.byName||uname(m.by))}</span>${msPhotos(m).length?`<span>${ic('camera',13)}${msPhotos(m).length}</span>`:''}${m.auto?`<span class="muted">${ic('tasks',13)}من مهمة</span>`:''}</div></div></button>`;
+function bindMsRows(){ document.querySelectorAll('.msrow').forEach(b=>b.onclick=()=>openMilestone(b.dataset.ms)) }
+function openLog(){
+  const F=UI.logF||(UI.logF={floor:'',work:''});
+  let ms=milestones(); if(F.floor) ms=ms.filter(m=>normF(m.floor)===normF(F.floor)); if(F.work) ms=ms.filter(m=>m.work===F.work);
+  const months={}; ms.forEach(m=>(months[String(m.date).slice(0,7)]??=[]).push(m));
+  openModal(`<div class="shead"><h2>${ic('archive',18)} سجل الإنجازات</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div class="row2"><div><label>الطابق</label><select id="lgF"><option value="">كل الطوابق</option>${projectFloors().map(f=>`<option ${f===F.floor?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+      <div><label>نوع الشغل</label><select id="lgW"><option value="">كل الشغل</option>${DEPTS.project.types.map(w=>`<option ${w===F.work?'selected':''}>${esc(w)}</option>`).join('')}</select></div></div>
+    ${canProject()?`<div class="actions"><button class="primary" id="lgAdd">${ic('plus',15)} سجّل إنجاز</button>${canReports()?`<button id="lgCsv">${ic('download',15)} تصدير Excel</button>`:''}</div>`:''}
+    ${Object.entries(months).map(([k,xs])=>`<h3 class="sh">${new Date(k+'-15T12:00:00').toLocaleDateString(LOCALE(),{month:'long',year:'numeric'})} <span class="muted">(${xs.length})</span></h3><div class="list">${xs.map(msRow).join('')}</div>`).join('')||'<div class="empty"><div>لسا ما في إنجازات مسجلة</div></div>'}`);
+  $('#mClose').onclick=closeModal;
+  $('#lgF').onchange=e=>{ F.floor=e.target.value; openLog() }; $('#lgW').onchange=e=>{ F.work=e.target.value; openLog() };
+  if($('#lgAdd')) $('#lgAdd').onclick=()=>openMilestone(null,{floor:F.floor,work:F.work});
+  if($('#lgCsv')) $('#lgCsv').onclick=()=>{ const rows=[['التاريخ','الإنجاز','الطابق','نوع الشغل','مين','ملاحظة','التكلفة'],...ms.map(m=>[m.date,m.title,m.floor,m.work,m.byName||uname(m.by),m.note,m.cost||''])];
+    const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='nahla-log-'+today()+'.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('تنزّل الملف') }catch(e){ toast('ما قدرت نزّل الملف من هون') } };
+  bindMsRows();
+}
+function openMilestone(id,preset={}){
+  const isNew=!id, m=isNew?{id:'ms'+uid(),dept:'project',title:'',floor:preset.floor||'',work:preset.work||'',date:today(),by:me.id,byName:me.name,note:'',photos:[],cost:'',createdAt:Date.now()}:{...(DB.load().milestones||[]).find(x=>x.id===id)};
+  if(!m) return; m.photos=m.photos||[];
+  const edit=isNew||canProject(), task=m.taskId&&DB.load().tasks.find(x=>x.id===m.taskId), allP=msPhotos(m);
+  openModal(`<div class="shead"><h2>${ic('done',18)} ${isNew?'سجّل إنجاز':'إنجاز'}</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <label>شو انعمل؟</label><input id="msT" value="${esc(m.title)}" placeholder="مثلاً: صب سقف الطابق الثاني" ${edit?'':'disabled'}>
+    <div class="row2"><div><label>الطابق</label><input id="msF" list="dl-floors" value="${esc(m.floor)}" ${edit?'':'disabled'}><datalist id="dl-floors">${projectFloors().map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div>
+      <div><label>نوع الشغل</label><select id="msW" ${edit?'':'disabled'}><option value="">—</option>${DEPTS.project.types.map(w=>`<option ${w===m.work?'selected':''}>${esc(w)}</option>`).join('')}</select></div>
+      <div><label>التاريخ</label><input id="msD" type="date" value="${m.date}" ${edit?'':'disabled'}></div>
+      <div><label>التكلفة (اختياري)</label><input id="msC" type="number" value="${esc(m.cost||'')}" ${edit?'':'disabled'}></div></div>
+    <label>ملاحظات (كميات، مقاول، أي تفصيل)</label><textarea id="msN" rows="3" ${edit?'':'disabled'}>${esc(m.note||'')}</textarea>
+    <div class="sect"><h3>${ic('camera',15)} صور (${allP.length})</h3><div class="photos">${allP.map((p,i)=>`<a class="ph" href="${p.src}" target="_blank" rel="noopener"><img src="${p.src}" alt=""></a>`).join('')}
+      ${edit&&m.photos.length<3?`<label class="ph add">${ic('camera',20)}<span>صورة</span><input type="file" accept="image/*" id="msP" hidden></label>`:''}</div>
+      <div class="small muted">حد 3 صور للإنجاز${task?'، وصور المهمة بتطلع هون كمان':''}.</div></div>
+    ${task?`<div class="small muted">${ic('tasks',13)} مربوط بمهمة: <button class="linkb" id="msTask">${esc(task.title)}</button></div>`:''}
+    <div class="small muted">${esc(m.byName||uname(m.by))} · ${fmtTime(m.createdAt)}</div>
+    <div class="err" id="msE"></div>
+    ${edit?`<div class="actions"><button class="primary" id="msS">حفظ</button><button id="msX">إلغاء</button>${!isNew&&(isTop(me)||P(me,'del'))?`<button class="danger" id="msDel" style="margin-right:auto">${ic('trash',15)} حذف</button>`:''}</div>`:''}`);
+  $('#mClose').onclick=closeModal; if($('#msX')) $('#msX').onclick=closeModal;
+  if($('#msTask')) $('#msTask').onclick=()=>openTask(task.id);
+  if($('#msP')) $('#msP').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const src=await shrink(f,800); m.photos.push({src,by:me.id,at:Date.now()});
+      const p=$('#msP').closest('.photos'); p.insertAdjacentHTML('afterbegin',`<span class="ph"><img src="${src}" alt=""></span>`); if(m.photos.length>=3) $('#msP').closest('.ph').remove() }catch(err){ errToast(err) } };
+  if($('#msS')) $('#msS').onclick=()=>{ m.title=$('#msT').value.trim(); if(!m.title) return $('#msE').textContent='اكتب شو انعمل';
+    m.floor=$('#msF').value.trim(); m.work=$('#msW').value; m.date=$('#msD').value||today(); m.cost=$('#msC').value; m.note=$('#msN').value.trim(); m.updatedAt=Date.now();
+    API.put('milestones',m).then(()=>toast('انسجل الإنجاز')).catch(errToast); closeModal(); render() };
+  if($('#msDel')) $('#msDel').onclick=()=>{ const b=$('#msDel'); if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='متأكد؟';return} API.del('milestones',m.id).catch(errToast); closeModal(); render() };
+}
+
 /* ---- تنبيهات المهام اللي ما خلصت ---- */
 const canRemind = () => isTop(me) || P(me,'edit');
 const daysLate = t => Math.round((new Date(today()+'T12:00:00')-new Date(t.due+'T12:00:00'))/864e5);
@@ -1636,7 +1764,7 @@ function spawnNext(t){
 /* ---- اقتراحات للحقول (زباين، موردين…) ---- */
 function datalists(D){
   const d=DB.load();
-  return D.fields.filter(f=>!f.t).map(f=>{const vals=[...new Set(d.tasks.map(t=>(t.fields||{})[f.k]).filter(Boolean))].slice(0,80);
+  return D.fields.filter(f=>!f.t).map(f=>{const vals=[...new Set([...(f.k==='floor'?projectFloors():[]),...d.tasks.map(t=>(t.fields||{})[f.k]).filter(Boolean)])].slice(0,80);
     return `<datalist id="dl-${f.k}">${vals.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}).join('');
 }
 
@@ -2060,11 +2188,24 @@ function parseDue(n){
   for(let i=0;i<7;i++) if(D[i].some(w=>new RegExp('(^|\\s)(ال)?'+w+'(\\s|$)').test(n))){ let k=(i-wd()+7)%7; if(k===0) k=7; return today(k) }
   return '';
 }
+function removeWords(text,cand){
+  const ws=text.split(/\s+/), ct=cand.split(' '), strip=w=>AR(w).replace(/^(و|ل|ع)(?=..)/,'').replace(/[،,.]/g,'');
+  for(let i=0;i+ct.length<=ws.length;i++){ if(ct.every((c,j)=>AR(ws[i+j]).replace(/[،,.]/g,'')===c||strip(ws[i+j])===c)){ ws.splice(i,ct.length); return ws.join(' ') } }
+  return text;
+}
 function parseOne(seg){
   const n=' '+AR(seg)+' ', d=DB.load();
-  let person=null, plen=0;
-  d.users.forEach(u=>{ const un=AR(u.name).trim(); if(un.length<2) return;
-    if(new RegExp('\\s(و|ل|لـ|ع|مع)?'+escRe(un)+'(?=[\\s،,.])').test(n) && un.length>plen){ person=u; plen=un.length } });
+  // منطابق الاسم الكامل، أو الأسماء التانية، أو الاسم الأول، أو أول اسمين
+  const hits=[];
+  d.users.forEach(u=>{ const toks=AR(u.name).trim().split(/\s+/);
+    const cands=[[AR(u.name).trim(),3],...String(u.aliases||'').split(/[،,]/).map(x=>[AR(x).trim(),3]),[toks.slice(0,2).join(' '),2],[toks[0],1]];
+    let best=null; cands.forEach(([c,w])=>{ if(!c||c.length<2) return;
+      if(new RegExp('\\s(و|ل|لـ|ع|مع)?'+escRe(c)+'(?=[\\s،,.])').test(n)){ const sc=w*100+c.length; if(!best||sc>best.sc) best={u,c,sc} } });
+    if(best) hits.push(best) });
+  hits.sort((a,b)=>b.sc-a.sc);
+  const ambiguous = hits.length>1 && hits[0].sc===hits[1].sc;
+  const person = hits.length && !ambiguous ? hits[0].u : null, pmatch = person ? hits[0].c : '';
+  const hint = ambiguous ? 'في أكتر من موظف بهالاسم: '+hits.filter(h=>h.sc===hits[0].sc).map(h=>h.u.name).join('، ')+'. اختار المسؤول' : '';
   const personal=/(ذكرني|لحالي|لالي|برنامجي|علي انا)/.test(n);
   const due=parseDue(n);
   const priority=/(عاجل|ضروري|فوري|بسرعه|مستعجل)/.test(n)?'high':'normal';
@@ -2076,11 +2217,11 @@ function parseOne(seg){
   else kind='request';
   const type=dept?(DEPTS[dept].types.find(x=>AR(x).split(' ').some(w=>w.length>3&&n.includes(w)))||DEPTS[dept].types[0]):'';
   let title=seg;
-  if(person) title=title.replace(new RegExp('(^|\\s)(و|ل|لـ|ع|مع)?'+escRe(person.name)+'(?=$|\\s|[،,.])','g'),' ');
+  if(person) title=removeWords(title,pmatch);
   title=title.replace(DATE_WORDS_RE,' ').replace(/(^|\s)(عاجل|عاجلة|ضروري|فوري|بسرعة|بسرعه|مستعجل)(?=$|\s|[،,.])/g,' ')
     .replace(/(^|\s)(خلي|خلّي|خللي|قول|قل|اطلب من|بدي|بدّي|ذكرني|ذكّرني|لحالي|يا)(?=\s)/g,' ')
     .replace(/\s{2,}/g,' ').replace(/^[\s،,.\-و]+|[\s،,.\-]+$/g,'').trim();
-  return {kind,title:title||seg.trim(),person:person&&!(kind==='task'&&isTop(person)&&false)?person.id:'',dept:dept||'',due,priority,type,src:seg.trim()};
+  return {kind,title:title||seg.trim(),person:person?person.id:'',dept:dept||'',due,priority,type,src:seg.trim(),hint};
 }
 function parseVoice(text){ return (' '+text+' ').split(SPLIT_RE).map(x=>x.trim()).filter(x=>x.replace(/\s/g,'').length>3).map(parseOne) }
 
@@ -2142,6 +2283,7 @@ function renderDrafts(list){
         <div><label>التاريخ</label><input type="date" data-k="due" value="${x.due}"></div>
         ${x.kind!=='mine'?`<div><label>الأولوية</label><select data-k="priority">${Object.entries(PRI).map(([k,l])=>`<option value="${k}" ${k===x.priority?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
       </div>
+      ${x.kind!=='mine'&&!x.person?`<div class="small txt-late">${ic('user',12)} ${esc(x.hint||'ما عرفت لمين. اختار من القائمة فوق')}</div>`:''}
       <div class="small muted">«${esc(x.src)}»</div>
     </div>`).join('')}
     <div class="err" id="vErr"></div>
@@ -2237,6 +2379,8 @@ const API = {
     }
     listen('personal','mine',fs.collection(db,'personal',me.id,'items'));
     if(me.role==='manager') listen('mgrItems','all',C('mgrItems'));
+    if(isTop(me)) listen('milestones','all',C('milestones')); else if(inScope('project')) listen('milestones','dept',Q('milestones',W('dept','==','project')));
+    this.unsubs.push(fs.onSnapshot(fs.doc(db,'settings','project'), s=>{ mem.settings.project=s.exists()?s.data():{}; render() }, ()=>{}));
     // بنود القوائم المشتركة: منفتح مستمع لكل قائمة
     this.itemSubs={};
     const syncItems=()=>{ const ids=new Set((mem.lists||[]).map(l=>l.id));
@@ -2253,6 +2397,10 @@ const API = {
     const ref = col==='personal' ? fs.doc(db,'personal',me.id,'items',id) : col==='listItems' ? fs.doc(db,'lists',obj.listId,'items',id) : fs.doc(db,col,id);
     if(col==='listItems') delete rest.listId;
     return fs.setDoc(ref, JSON.parse(JSON.stringify(rest)));
+  },
+  async putProject(data){
+    const d=DB.load(); d.settings.project={...(d.settings.project||{}),...data}; DB.save();
+    if(!LIVE) return; const {fs,db}=this.fb; return fs.setDoc(fs.doc(db,'settings','project'),JSON.parse(JSON.stringify(d.settings.project)));
   },
   async putRoles(roles){
     const data=DB.load(); data.settings={roles}; DB.save();
@@ -2291,7 +2439,7 @@ const API = {
     const cred=await auth.createUserWithEmailAndPassword(sa,email,pass); await auth.signOut(sa); return {uid:cred.user.uid,email} },
   async putUser(u,isNew,pass,oldPhone){
     if(!LIVE) return; const {fs,db,auth,au}=this.fb;
-    const prof={name:u.name,phone:u.phone,role:u.role,dept:u.dept,email:u.email||'',lang:u.lang||'ar',active:true};
+    const prof={name:u.name,phone:u.phone,role:u.role,dept:u.dept,email:u.email||'',lang:u.lang||'ar',aliases:u.aliases||'',active:true};
     const phoneChanged=!isNew && normPhone(oldPhone)!==normPhone(u.phone);
     if(isNew||phoneChanged){ const ex=await fs.getDoc(fs.doc(db,'logins',u.phone)); if(ex.exists()) throw {code:'phone-used'} }
     if(isNew){
