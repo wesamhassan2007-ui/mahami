@@ -403,6 +403,37 @@ i.none{background:#D5DBDD}
 .msrow:last-child{border-bottom:0}.msrow .t{font-weight:500}
 [dir=ltr] .msrow{text-align:left}
 .bar{display:flex}
+.plate{display:inline-flex;align-items:center;justify-content:center;min-width:92px;padding:5px 8px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-family:"Barlow Condensed","Readex Pro",sans-serif;font-weight:700;font-size:17px;letter-spacing:.5px;direction:ltr;white-space:nowrap;flex:none;box-shadow:inset 6px 0 0 #F28C28}
+.car{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:right;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--card);padding:12px}
+.car:last-child{border-bottom:0}.car .t{font-weight:500}.car.off{opacity:.55}
+[dir=ltr] .car{text-align:left}
+.calerts{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ca{font-size:12px;padding:2px 8px;border-radius:5px;font-weight:500}
+.ca.warn{background:var(--warn-bg);color:var(--warn)}.ca.bad{background:var(--danger);color:#fff}
+.arow{display:flex;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 2px}
+.arow:last-child{border-bottom:0}
+.cgrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cgrid2>div{background:#F4F6F6;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
+.cgrid2 span{font-size:12px;color:var(--ink2)}.cgrid2 b{font-weight:600;font-size:15px}.cgrid2 small{font-size:11px;color:var(--ink3)}
+.hrow{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hrow .g{color:var(--ok)}.hrow .r{color:var(--danger)}.hrow .y{color:var(--warn)}
+.citem.on .ic{color:var(--ok)}
+.bnav button span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#printArea{display:none}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;font-family:"Readex Pro",sans-serif;color:#000}
+  #printArea .pr-head{display:flex;justify-content:space-between;margin-bottom:8px;font-size:16px}
+  #printArea table{width:100%;border-collapse:collapse;font-size:12px}
+  #printArea th,#printArea td{border:1px solid #888;padding:6px 8px;text-align:start}
+  #printArea th{background:#eee}
+  #printArea td.pl{font-weight:700;direction:ltr;white-space:nowrap}
+  #printArea td.red{color:#C41E2A;font-weight:700}
+}
+@media print{body{background:#fff!important}}
+.imrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.imrow.bad{opacity:.85}.ca.ok{background:var(--ok-bg);color:var(--ok)}
 </style>
 </head>
 <body>
@@ -470,6 +501,7 @@ i.none{background:#D5DBDD}
   <div class="wrap hidden" id="page-mine"></div>
   <div class="wrap hidden" id="page-lists"></div>
   <div class="wrap hidden" id="page-mgr"></div>
+  <div class="wrap hidden" id="page-cars"></div>
   <div class="fabs">
     <button class="fab-mic" id="btnMic" aria-label="أمر صوتي" data-ic="mic"></button>
     <button class="primary fab" id="btnAdd" data-ic="plus"><span>مهمة جديدة</span></button>
@@ -481,6 +513,7 @@ i.none{background:#D5DBDD}
     <button data-p="mine" data-ic="notebook"><span>برنامجي</span><b class="badge" id="bg-mine"></b></button>
     <button data-p="lists" data-ic="shared" id="navLists"><span>القوائم</span><b class="badge" id="bg-lists"></b></button>
     <button data-p="mgr" data-ic="shield" id="navMgr"><span>المديرين</span><b class="badge" id="bg-mgr"></b></button>
+    <button data-p="cars" data-ic="car" id="navCars"><span>السيارات</span><b class="badge" id="bg-cars"></b></button>
   </nav>
 </section>
 
@@ -549,7 +582,7 @@ function uid(){return Math.random().toString(36).slice(2,10)}
 function seed(){
   const U=[
     {id:'u1',name:'أبو محمد',phone:'0790000001',password:'1234',role:'manager',dept:''},
-    {id:'u2',name:'سارة',phone:'0790000002',password:'1234',role:'assistant',dept:''},
+    {id:'u2',name:'سارة',phone:'0790000002',password:'1234',role:'assistant',dept:'',carsAdmin:true},
     {id:'u3',name:'خالد',phone:'0790000003',password:'1234',role:'head',dept:'fire'},
     {id:'u4',name:'أحمد',phone:'0790000004',password:'1234',role:'worker',dept:'fire'},
     {id:'u5',name:'سامر',phone:'0790000005',password:'1234',role:'worker',dept:'fire'},
@@ -575,7 +608,7 @@ function seed(){
   T.forEach(t=>delete t.f);
   const P=seedProject();
   const V=seedV3();
-  return {users:U.concat(P.users,V.users),tasks:T.concat(P.tasks,V.tasks),...seedExtras(),lists:V.lists,listItems:V.listItems,mgrItems:V.mgrItems,milestones:seedMilestones(),settings:{roles:{}}};
+  return {users:U.concat(P.users,V.users),tasks:T.concat(P.tasks,V.tasks),...seedExtras(),lists:V.lists,listItems:V.listItems,mgrItems:V.mgrItems,milestones:seedMilestones(),...seedCars(),settings:{roles:{}}};
 }
 function seedExtras(){
   const n=Date.now();
@@ -604,6 +637,12 @@ function seedExtras(){
     ]
   };
 }
+function seedCars(){ const n=Date.now(); return {
+  cars:[{id:'car1',plate:'2841 KM 01',model:'Suzuki Grand Vitara',driverId:'u4',visiteUntil:today(9),insuranceUntil:today(120),km:84250,kmAt:today(-3),oilKm:79900,oilEvery:5000,active:true,createdAt:n},
+        {id:'car2',plate:'7710 HJ 01',model:'Toyota Hilux',driverId:'u7',visiteUntil:today(200),insuranceUntil:today(-4),km:152300,kmAt:today(-20),oilKm:150100,oilEvery:5000,active:true,createdAt:n},
+        {id:'car3',plate:'0392 GT 01',model:'Mitsubishi L200',driverId:'u11',visiteUntil:today(60),insuranceUntil:today(90),km:61020,kmAt:today(-1),oilKm:60000,oilEvery:5000,active:true,createdAt:n}],
+  carChecks:[{id:'chk1',carId:'car3',driverId:'u11',km:61400,items:{clean:true,oil:true,tires:false,lights:true,brakes:true},photo:'',note:'الدولاب الخلفي ضعيف شوي',status:'pending',createdAt:n-2*3600e3}],
+  carFaults:[{id:'flt1',carId:'car1',driverId:'u4',by:'u4',text:'صوت بالفرامل لما أوقف',photo:'',status:'open',createdAt:n-26*3600e3}] } }
 function seedMilestones(){ const n=Date.now(); return [
   {id:'ms1',dept:'project',taskId:'p1',title:'صب القواعد والجسور الأرضية',floor:'الأساسات',work:'حفر وأساسات',date:today(-20),by:'u10',byName:'فادي',note:'38 متر مكعب باطون',photos:[],cost:'18000',createdAt:n-20*864e5,auto:true},
   {id:'ms2',dept:'project',title:'صب سقف الطابق الأرضي',floor:'الطابق الأرضي',work:'هيكل (عظم)',date:today(-12),by:'u10',byName:'فادي',note:'',photos:[],cost:'',createdAt:n-12*864e5},
@@ -641,13 +680,14 @@ function seedProject(){
   T.forEach(t=>delete t.f);
   return {users:U,tasks:T};
 }
-const emptyMem = () => ({users:[],tasks:[],requests:[],routines:[],checks:[],personal:[],lists:[],listItems:[],mgrItems:[],milestones:[],settings:{roles:{}}});
+const emptyMem = () => ({users:[],tasks:[],requests:[],routines:[],checks:[],personal:[],lists:[],listItems:[],mgrItems:[],milestones:[],cars:[],carChecks:[],carFaults:[],settings:{roles:{}}});
 const DB = {
   load(){ if(LIVE) return mem||(mem=emptyMem()); if(mem) return mem;
     try{const s=localStorage.getItem(KEY); if(s){mem=JSON.parse(s);
       if(!mem.users.some(u=>u.dept==='project') && !mem.tasks.some(t=>t.dept==='project')){ const P=seedProject(); mem.users.push(...P.users.filter(u=>!mem.users.some(x=>x.id===u.id))); mem.tasks.push(...P.tasks); this.save() }
       if(!mem.routines){ Object.assign(mem,seedExtras()); this.save() }
-      ['requests','routines','checks','personal','lists','listItems','mgrItems','milestones'].forEach(k=>mem[k]=mem[k]||[]); mem.settings=mem.settings||{roles:{}};
+      ['requests','routines','checks','personal','lists','listItems','mgrItems','milestones','cars','carChecks','carFaults'].forEach(k=>mem[k]=mem[k]||[]); mem.settings=mem.settings||{roles:{}};
+      if(!mem.cars.length && !mem._carsSeeded){ Object.entries(seedCars()).forEach(([k,v])=>mem[k].push(...v)); mem.users.forEach(u=>{ if(u.id==='u2'||u.id==='u6') u.carsAdmin=true }); mem._carsSeeded=1; this.save() }
       if(!mem.milestones.length && !mem._msSeeded){ mem.milestones.push(...seedMilestones()); mem._msSeeded=1; this.save() }
       if(!mem.mgrItems.length && !mem._mgrSeeded){ mem.mgrItems.push(...seedV3().mgrItems); mem._mgrSeeded=1; this.save() }
       if(!mem.users.some(u=>u.dept==='market')){ const V=seedV3(); mem.users.push(...V.users); mem.tasks.push(...V.tasks); mem.lists.push(...V.lists); mem.listItems.push(...V.listItems); this.save() }
@@ -716,6 +756,9 @@ const ICONS = {
   copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   'external-link':'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  car:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2.7-3.6A2 2 0 0 0 13.7 6H10.3a2 2 0 0 0-1.6.8L6 10l-2.5 1.1C2.7 11.3 2 12.1 2 13v3c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>',
+  gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
   mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
@@ -815,6 +858,7 @@ function render(){
   else if(UI.page==='mine') renderMine();
   else if(UI.page==='lists') renderLists();
   else if(UI.page==='mgr') renderMgr();
+  else if(UI.page==='cars') renderCars();
 }
 function renderTasks(){
   // التبويبات
@@ -1065,6 +1109,7 @@ function editUser(id){
       <div><label>رقم التلفون</label><input id="uPhone" type="tel" value="${esc(u.phone)}" ${locked?'disabled':''}></div>
       <div><label>كلمة السر</label><input id="uPass" value="${isNew?String(Math.floor(100000+Math.random()*900000)):''}" placeholder="${isNew?'':'اتركها فاضية إذا ما بدك تغيّرها'}" ${locked?'disabled':''}></div>
       <div><label>الدور</label><select id="uRole" ${locked?'disabled':''}>${roles.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${roleName(r)}</option>`).join('')}</select></div>
+      ${me.role==='manager'?`<div><label>${ic('car',13)} السيارات</label><label class="sw ${u.carsAdmin?'on':''}" style="margin-top:8px"><input type="checkbox" id="uCars" ${u.carsAdmin?'checked':''} ${locked?'disabled':''}><span class="knob"></span>مسؤول سيارات</label></div>`:''}
       <div><label>${ic('mic',13)} أسماء تانية للأمر الصوتي</label><input id="uAlias" value="${esc(u.aliases||'')}" placeholder="مثلاً: عز الدين، عزو" ${locked?'disabled':''}></div>
       <div><label>${ic('globe',13)} لغة الصفحة</label><select id="uLang" ${locked?'disabled':''}><option value="ar" ${u.lang!=='fr'?'selected':''}>عربي</option><option value="fr" ${u.lang==='fr'?'selected':''}>Français</option></select></div>
       <div><label>${ic('mail',13)} الإيميل (اختياري)</label><input id="uEmail" type="email" dir="ltr" value="${esc(u.email||'')}" placeholder="name@gmail.com" ${locked?'disabled':''}></div>
@@ -1072,6 +1117,7 @@ function editUser(id){
     </div>
     <div class="err" id="uErr"></div>
     <div class="actions">${locked?'':`<button class="primary" id="uSave">حفظ</button>`}<button id="uBack">رجوع</button>${!isNew&&!locked&&u.id!==me.id?`<button class="danger" id="uDel" style="margin-right:auto">${ic('trash',15)} حذف</button>`:''}</div>`);
+  if($('#uCars')) $('#uCars').onchange=e=>e.target.closest('.sw').classList.toggle('on',e.target.checked);
   const syncDept=()=>$('#uDeptWrap').classList.toggle('hidden',['manager','assistant'].includes($('#uRole').value));
   syncDept(); $('#uRole').onchange=syncDept;
   $('#mClose').onclick=closeModal; $('#uBack').onclick=openUsers;
@@ -1082,7 +1128,7 @@ function editUser(id){
     if(data.users.some(x=>x.id!==u.id && normPhone(x.phone)===phone)) return $('#uErr').textContent='هالرقم مستخدم لموظف تاني';
     if((isNew||pass) && pass.length<6) return $('#uErr').textContent='كلمة السر لازم تكون 6 أحرف أو أرقام أو أكتر';
     const oldPhone=u.phone;
-    u.email=$('#uEmail').value.trim(); u.lang=$('#uLang').value; u.aliases=$('#uAlias').value.trim();
+    u.email=$('#uEmail').value.trim(); u.lang=$('#uLang').value; u.aliases=$('#uAlias').value.trim(); if($('#uCars')) u.carsAdmin=$('#uCars').checked;
     u.name=name; u.phone=phone; u.role=role; u.dept=['manager','assistant'].includes(role)?'':$('#uDept').value;
     if(!LIVE){ if(pass) u.password=pass; if(isNew) data.users.push(u); DB.save(); }
     const btn=$('#uSave'); btn.disabled=true; btn.textContent='لحظة…';
@@ -1108,11 +1154,11 @@ let PREFILL = null;
 
 function showPage(p){
   UI.page=p;
-  ['tasks','daily','requests','mine','lists','mgr'].forEach(k=>$('#page-'+k).classList.toggle('hidden',k!==p));
+  ['tasks','daily','requests','mine','lists','mgr','cars'].forEach(k=>$('#page-'+k).classList.toggle('hidden',k!==p));
   document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   const add=$('#btnAdd');
-  add.querySelector('span').textContent={tasks:'مهمة جديدة',daily:'مهمة يومية',requests:'طلب جديد',mine:'إضافة لبرنامجي',lists:'قائمة جديدة',mgr:'بند جديد'}[p];
-  add.classList.toggle('hidden', p==='tasks'?!canCreate() : p==='daily'?!canDaily() : p==='lists'?!isTop(me) : false);
+  add.querySelector('span').textContent={tasks:'مهمة جديدة',daily:'مهمة يومية',requests:'طلب جديد',mine:'إضافة لبرنامجي',lists:'قائمة جديدة',mgr:'بند جديد',cars:'سيارة جديدة'}[p];
+  add.classList.toggle('hidden', p==='tasks'?!canCreate() : p==='daily'?!canDaily() : p==='lists'?!isTop(me) : p==='cars'?!carsAdmin() : false);
   if(p==='tasks') markSeen();
   window.scrollTo(0,0); render();
 }
@@ -1123,6 +1169,7 @@ $('#btnAdd').onclick=()=>{
   else if(UI.page==='requests') openRequest(null);
   else if(UI.page==='lists') openList(null);
   else if(UI.page==='mgr') openItem(ctxMgr(),null);
+  else if(UI.page==='cars') editCar(null);
   else openMineItem(null);
 };
 $('#btnMic').onclick=()=>openVoice();
@@ -1141,6 +1188,8 @@ function updateBadges(){
   setBadge('mine', myItems().filter(x=>!x.done && x.date && x.date<=today()).length);
   const lsts=myLists(); $('#navLists').classList.toggle('hidden', !lsts.length && !isTop(me));
   const isMgr=me.role==='manager'; $('#navMgr').classList.toggle('hidden',!isMgr);
+  $('#navCars').classList.toggle('hidden',!hasCarsAccess());
+  setBadge('cars', hasCarsAccess() ? myCars().reduce((n,c)=>n+carAlerts(c).length,0) + (carsAdmin()?(DB.load().carChecks||[]).filter(x=>x.status==='pending').length:0) : 0);
   setBadge('mgr', isMgr ? DB.load().mgrItems.filter(x=>!x.done && x.date && x.date<=today()).length : 0);
   setBadge('lists', lsts.filter(l=>(l.members||[]).includes(me.id)).flatMap(l=>listItemsOf(l.id)).filter(x=>!x.done && x.date && x.date<=today()).length);
 }
@@ -1516,7 +1565,7 @@ const FR_PAIRS = [
 ['الأحد','Dimanche'],['الاثنين','Lundi'],['الثلاثاء','Mardi'],['الأربعاء','Mercredi'],['الخميس','Jeudi'],['الجمعة','Vendredi'],['السبت','Samedi'],
 ['أحد','Dim'],['اثنين','Lun'],['ثلاثاء','Mar'],['أربعاء','Mer'],['خميس','Jeu'],['جمعة','Ven'],['سبت','Sam'],
 ['الشهر اللي قبل','Mois précédent'],['الشهر الجاي','Mois suivant'],['يوم','jour'],['لـ','pour'],['و','et'],
-['إثنين','Lun'],['تنبيهات','Rappels'],['لوحة الطوابق','Tableau des étages'],['سجل الإنجازات','Journal des réalisations'],['سجّل إنجاز','Enregistrer une réalisation'],['انسجل الإنجاز','Réalisation enregistrée'],['تعديل الطوابق','Modifier les étages'],['شو انعمل؟','Qu’est-ce qui a été fait ?'],['نوع الشغل','Type de travaux'],['كل الطوابق','Tous les étages'],['كل الشغل','Tous les travaux'],['الإنجازات','Réalisations'],['من مهمة','depuis une tâche'],['لسا ما صار شي هون','Rien encore ici'],['لسا ما في إنجازات مسجلة','Aucune réalisation'],['الطابق','Étage'],['خلص','Fait'],['لسا','Pas encore'],['ما في مسؤول للمهمة','Aucun responsable'],['المهمة إلك','Tâche à vous'],['ما في رقم للمسؤول','Pas de numéro'],['أسماء تانية للأمر الصوتي','Autres noms (commande vocale)'],['ما عرفت لمين. اختار من القائمة فوق','Destinataire non reconnu. Choisissez dans la liste'],['واردة','Reçue'],['مرسلة','Envoyée'],['بدون تاريخ','Sans date'],['قسم المديرين','Espace direction'],['المديرين','Direction'],['بند جديد','Nouvel élément'],['ما في رقم','Pas de numéro'],['ما في مهام معلّقة عند حدا','Aucune tâche en attente'],['كل موظف عنده مهام لسا ما خلصت. اضغط واتساب، والرسالة بتطلع جاهزة فيها المتأخر وقيد التنفيذ. بعد ما تبعت ارجع لهون','Employés avec des tâches non terminées. Touchez WhatsApp : le message est prêt (en retard et en cours). Revenez ici après l’envoi'],['والمديرين','et les directeurs'],['كل','Tous les'],['بس','seulement'],['يومية','Quotidien'],['بيشوف','voit'],['جديدة','Nouvelle'],
+['إثنين','Lun'],['تنبيهات','Rappels'],['استيراد لائحة','Importer une liste'],['استيراد سيارات','Importer des véhicules'],['معاينة','Aperçu'],['جديدة','Nouveau'],['تحديث','Mise à jour'],['بدون سائق','Sans chauffeur'],['السيارات','Véhicules'],['سيارة جديدة','Nouveau véhicule'],['الفحص الأسبوعي','Contrôle hebdomadaire'],['بلاغ عطل','Signaler une panne'],['فحوصات للموافقة','Contrôles à valider'],['الأعطال','Pannes'],['التنبيهات','Alertes'],['الفحص الفني','Visite technique'],['التأمين','Assurance'],['العداد','Kilométrage'],['باقي للزيت','Avant vidange'],['غيّرنا الزيت','Vidange faite'],['النظافة','Propreté'],['الزيت','Huile'],['الدواليب','Pneus'],['الأضوية','Feux'],['الفرامل','Freins'],['صورة السيارة (إجبارية','Photo du véhicule (obligatoire'],['إرسال للموافقة','Envoyer pour validation'],['العداد اليوم (كم','Kilométrage du jour (km'],['شغّالة','En service'],['موقوفة','À l’arrêt'],['السائق','Chauffeur'],['موافقة','Valider'],['شو المشكلة؟','Quel est le problème ?'],['إرسال البلاغ','Envoyer le signalement'],['مفتوح','Ouverte'],['تصلّح','Réparée'],['طباعة اللائحة','Imprimer la liste'],['سيارتك','Votre véhicule'],['كل السيارات','Tous les véhicules'],['تمام','OK'],['مسؤول سيارات','Responsable véhicules'],['كم','km'],['لوحة الطوابق','Tableau des étages'],['سجل الإنجازات','Journal des réalisations'],['سجّل إنجاز','Enregistrer une réalisation'],['انسجل الإنجاز','Réalisation enregistrée'],['تعديل الطوابق','Modifier les étages'],['شو انعمل؟','Qu’est-ce qui a été fait ?'],['نوع الشغل','Type de travaux'],['كل الطوابق','Tous les étages'],['كل الشغل','Tous les travaux'],['الإنجازات','Réalisations'],['من مهمة','depuis une tâche'],['لسا ما صار شي هون','Rien encore ici'],['لسا ما في إنجازات مسجلة','Aucune réalisation'],['الطابق','Étage'],['خلص','Fait'],['لسا','Pas encore'],['ما في مسؤول للمهمة','Aucun responsable'],['المهمة إلك','Tâche à vous'],['ما في رقم للمسؤول','Pas de numéro'],['أسماء تانية للأمر الصوتي','Autres noms (commande vocale)'],['ما عرفت لمين. اختار من القائمة فوق','Destinataire non reconnu. Choisissez dans la liste'],['واردة','Reçue'],['مرسلة','Envoyée'],['بدون تاريخ','Sans date'],['قسم المديرين','Espace direction'],['المديرين','Direction'],['بند جديد','Nouvel élément'],['ما في رقم','Pas de numéro'],['ما في مهام معلّقة عند حدا','Aucune tâche en attente'],['كل موظف عنده مهام لسا ما خلصت. اضغط واتساب، والرسالة بتطلع جاهزة فيها المتأخر وقيد التنفيذ. بعد ما تبعت ارجع لهون','Employés avec des tâches non terminées. Touchez WhatsApp : le message est prêt (en retard et en cours). Revenez ici après l’envoi'],['والمديرين','et les directeurs'],['كل','Tous les'],['بس','seulement'],['يومية','Quotidien'],['بيشوف','voit'],['جديدة','Nouvelle'],
 ['خيارات','Options'],['الإيميل (اختياري','E-mail (facultatif'],['التقارير و','Rapports et '],['طلبات لسا مفتوحة','Demandes encore ouvertes'],
 ['ما في','Aucun']
 ];
@@ -1714,6 +1763,240 @@ function openMilestone(id,preset={}){
     m.floor=$('#msF').value.trim(); m.work=$('#msW').value; m.date=$('#msD').value||today(); m.cost=$('#msC').value; m.note=$('#msN').value.trim(); m.updatedAt=Date.now();
     API.put('milestones',m).then(()=>toast('انسجل الإنجاز')).catch(errToast); closeModal(); render() };
   if($('#msDel')) $('#msDel').onclick=()=>{ const b=$('#msDel'); if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='متأكد؟';return} API.del('milestones',m.id).catch(errToast); closeModal(); render() };
+}
+
+/* ================= السيارات ================= */
+const CHECK_ITEMS=[['clean','النظافة'],['oil','الزيت'],['tires','الدواليب'],['lights','الأضوية'],['brakes','الفرامل']];
+const carsAdmin = (u=me) => !!u && (u.role==='manager' || u.carsAdmin===true);
+const myCars = () => (DB.load().cars||[]).filter(c=>carsAdmin()||c.driverId===me.id);
+const hasCarsAccess = () => carsAdmin() || (DB.load().cars||[]).some(c=>c.driverId===me.id);
+const daysTo = d => d ? Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5) : null;
+const kmFmt = n => (Math.round(+n||0)).toLocaleString('en-US');
+function carAlerts(c){
+  const A=[]; if(c.active===false) return A;
+  [['visite','الفحص الفني',c.visiteUntil],['insurance','التأمين',c.insuranceUntil]].forEach(([k,l,d])=>{ const n=daysTo(d); if(n===null) return;
+    if(n<0) A.push({k,lvl:'bad',txt:`${l} خلص من ${-n} يوم`}); else if(n<=15) A.push({k,lvl:'warn',txt:`${l} بيخلص بعد ${n} يوم`}) });
+  const every=+c.oilEvery||5000, used=(+c.km||0)-(+c.oilKm||0), left=every-used;
+  if(used>=every-500) A.push({k:'oil',lvl:left<=0?'bad':'warn',txt:left<=0?`الزيت متأخر ${kmFmt(-left)} كم`:`غيار الزيت بعد ${kmFmt(left)} كم`});
+  const st=c.kmAt?-daysTo(c.kmAt):99; if(st>15) A.push({k:'km',lvl:'warn',txt:c.kmAt?`ما انحطّ عداد من ${st} يوم`:'ما في رقم عداد'});
+  return A;
+}
+const oilLeft = c => (+c.oilEvery||5000)-((+c.km||0)-(+c.oilKm||0));
+const carChecks = id => (DB.load().carChecks||[]).filter(x=>x.carId===id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+const carFaults = id => (DB.load().carFaults||[]).filter(x=>x.carId===id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+const plateHtml = c => `<span class="plate" data-notr>${esc(c.plate||'—')}</span>`;
+
+function renderCars(){
+  const el=$('#page-cars'), cars=myCars().sort((a,b)=>String(a.plate).localeCompare(String(b.plate))), adm=carsAdmin();
+  if(!hasCarsAccess()){ el.innerHTML=''; return }
+  const pend=(DB.load().carChecks||[]).filter(x=>x.status==='pending'&&cars.some(c=>c.id===x.carId));
+  const openF=(DB.load().carFaults||[]).filter(x=>x.status==='open'&&cars.some(c=>c.id===x.carId));
+  const alerts=cars.flatMap(c=>carAlerts(c).map(a=>({...a,c})));
+  const T=UI.carTab||(UI.carTab='list');
+  const tabs=[['list','السيارات',cars.length],['alerts','التنبيهات',alerts.length],...(adm?[['checks','فحوصات للموافقة',pend.length]]:[]),['faults','الأعطال',openF.length]];
+  let h=`<div class="phead"><h2>${ic('car',20)} السيارات</h2><div class="muted small">${adm?'كل السيارات':'سيارتك'}</div></div>
+    <div class="tabs">${tabs.map(([k,l,n])=>`<button class="tab ${T===k?'on':''}" data-ct="${k}">${l}${n?` <b class="cntb">${n}</b>`:''}</button>`).join('')}</div>
+    ${adm?`<div class="tools2" style="margin-top:8px"><button class="tbtn" id="carPrint">${ic('download',15)} طباعة اللائحة</button><button class="tbtn" id="carImp">${ic('upload',15)} استيراد لائحة</button></div>`:''}`;
+  if(T==='list'){
+    h+=cars.length?`<div class="list">${cars.map(c=>{ const A=carAlerts(c), bad=A.some(a=>a.lvl==='bad');
+      return `<button class="car ${c.active===false?'off':''}" data-car="${c.id}">${plateHtml(c)}<div class="tbody"><div class="t">${esc(c.model||'')}</div>
+        <div class="meta"><span>${ic('user',13)}${esc(uname(c.driverId))}</span><span>${ic('gauge',13)}${kmFmt(c.km)} كم</span>${c.active===false?'<span class="muted">موقوفة</span>':''}</div>
+        ${A.length?`<div class="calerts">${A.map(a=>`<span class="ca ${a.lvl}">${esc(a.txt)}</span>`).join('')}</div>`:''}</div></button>` }).join('')}</div>`
+      :`<div class="empty"><span class="eico">${ic('car',28)}</span><div>${adm?'ما في سيارات لسا':'ما في سيارة مسجلة باسمك'}</div>${adm?'<span class="small">اضغط "سيارة جديدة"</span>':''}</div>`;
+  } else if(T==='alerts'){
+    h+=alerts.length?`<div class="card">${alerts.sort((a,b)=>(a.lvl==='bad'?0:1)-(b.lvl==='bad'?0:1)).map(a=>`<button class="arow" data-car="${a.c.id}">${plateHtml(a.c)}<span class="ca ${a.lvl}">${esc(a.txt)}</span></button>`).join('')}</div>`
+      :`<div class="empty"><span class="eico">${ic('done',28)}</span><div>ما في تنبيهات</div></div>`;
+  } else if(T==='checks'){
+    h+=pend.length?`<div class="list">${pend.map(x=>{ const c=cars.find(y=>y.id===x.carId); return `<button class="car" data-chk="${x.id}">${plateHtml(c)}<div class="tbody"><div class="t">فحص ${esc(uname(x.driverId))}</div><div class="meta"><span>${ic('gauge',13)}${kmFmt(x.km)} كم</span><span>${fmtTime(x.createdAt)}</span>${CHECK_ITEMS.some(([k])=>!x.items?.[k])?`<span class="txt-late">${ic('late',13)}في ملاحظات</span>`:''}</div></div></button>` }).join('')}</div>`
+      :`<div class="empty"><span class="eico">${ic('done',28)}</span><div>ما في فحوصات بانتظار الموافقة</div></div>`;
+  } else {
+    const fl=(DB.load().carFaults||[]).filter(x=>cars.some(c=>c.id===x.carId)).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||(b.createdAt||0)-(a.createdAt||0)).slice(0,40);
+    h+=fl.length?`<div class="list">${fl.map(x=>{ const c=cars.find(y=>y.id===x.carId); return `<button class="car ${x.status!=='open'?'off':''}" data-flt="${x.id}">${plateHtml(c)}<div class="tbody"><div class="t" data-notr>${esc(x.text)}</div><div class="meta"><span>${ic('user',13)}${esc(uname(x.by))}</span><span>${fmtTime(x.createdAt)}</span><span class="${x.status==='open'?'txt-late':'muted'}">${x.status==='open'?'مفتوح':'تصلّح'}</span></div></div></button>` }).join('')}</div>`
+      :`<div class="empty"><span class="eico">${ic('done',28)}</span><div>ما في أعطال</div></div>`;
+  }
+  if(!adm && cars.length) h+=`<div class="actions" style="margin-top:12px"><button class="primary" id="drvCheck">${ic('check',15)} الفحص الأسبوعي</button><button id="drvFault">${ic('late',15)} بلاغ عطل</button></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{ UI.carTab=b.dataset.ct; renderCars() });
+  el.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>openCar(b.dataset.car));
+  el.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>openCheckReview(b.dataset.chk));
+  el.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>openFault(b.dataset.flt));
+  if($('#carPrint')) $('#carPrint').onclick=printCars;
+  if($('#carImp')) $('#carImp').onclick=openCarImport;
+  if($('#drvCheck')) $('#drvCheck').onclick=()=>openWeekly(cars[0].id);
+  if($('#drvFault')) $('#drvFault').onclick=()=>openFault(null,cars[0].id);
+}
+function openCar(id){
+  const c=(DB.load().cars||[]).find(x=>x.id===id); if(!c) return; const adm=carsAdmin(), A=carAlerts(c), chks=carChecks(id).slice(0,5), flts=carFaults(id).slice(0,5);
+  const lastChk=carChecks(id).find(x=>x.status!=='rejected');
+  openModal(`<div class="shead"><h2>${plateHtml(c)} <span class="small muted">${esc(c.model||'')}</span></h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    ${A.length?`<div class="calerts" style="margin:6px 0 10px">${A.map(a=>`<span class="ca ${a.lvl}">${esc(a.txt)}</span>`).join('')}</div>`:''}
+    <div class="cgrid2">
+      <div><span>السائق</span><b>${esc(uname(c.driverId))}</b></div>
+      <div><span>الحالة</span><b>${c.active===false?'موقوفة':'شغّالة'}</b></div>
+      <div><span>الفحص الفني</span><b class="${(daysTo(c.visiteUntil)??99)<=15?'txt-late':''}">${c.visiteUntil?fmtDate(c.visiteUntil):'—'}</b></div>
+      <div><span>التأمين</span><b class="${(daysTo(c.insuranceUntil)??99)<=15?'txt-late':''}">${c.insuranceUntil?fmtDate(c.insuranceUntil):'—'}</b></div>
+      <div><span>العداد</span><b>${kmFmt(c.km)} كم</b><small>${c.kmAt?fmtDate(c.kmAt):''}</small></div>
+      <div><span>باقي للزيت</span><b class="${oilLeft(c)<=500?'txt-late':''}">${kmFmt(oilLeft(c))} كم</b><small>كل ${kmFmt(c.oilEvery||5000)} · آخر غيار ${kmFmt(c.oilKm)}</small></div>
+    </div>
+    <div class="small muted" style="margin-top:6px">آخر فحص أسبوعي: ${lastChk?fmtTime(lastChk.createdAt)+' ('+({pending:'بانتظار الموافقة',approved:'موافق عليه'}[lastChk.status]||'')+')':'ما في'}</div>
+    <div class="actions">
+      ${c.driverId===me.id?`<button class="primary" id="cWeek">${ic('check',15)} الفحص الأسبوعي</button>`:''}
+      <button id="cFault">${ic('late',15)} بلاغ عطل</button>
+      ${adm?`<button id="cOil">${ic('repeat',15)} غيّرنا الزيت</button><button id="cEdit">${ic('edit',15)} تعديل</button>`:''}
+      ${waLink(c.driverId,`${c.plate} · ${c.model||''}\n${A.map(a=>'• '+a.txt).join('\n')||''}`)}
+    </div>
+    ${chks.length?`<h3 class="sh">${ic('check',15)} آخر الفحوصات</h3>${chks.map(x=>`<div class="hrow"><span>${fmtTime(x.createdAt)}</span><span>${kmFmt(x.km)} كم</span><span class="${x.status==='approved'?'g':x.status==='rejected'?'r':'y'}">${{pending:'بانتظار',approved:'موافق',rejected:'مرفوض'}[x.status]}</span></div>`).join('')}`:''}
+    ${flts.length?`<h3 class="sh">${ic('late',15)} الأعطال</h3>${flts.map(x=>`<div class="hrow"><span data-notr>${esc(x.text)}</span><span class="${x.status==='open'?'r':'g'}">${x.status==='open'?'مفتوح':'تصلّح'}</span></div>`).join('')}`:''}`);
+  $('#mClose').onclick=closeModal;
+  if($('#cWeek')) $('#cWeek').onclick=()=>openWeekly(c.id);
+  $('#cFault').onclick=()=>openFault(null,c.id);
+  if($('#cEdit')) $('#cEdit').onclick=()=>editCar(c.id);
+  if($('#cOil')) $('#cOil').onclick=()=>{ const b=$('#cOil'); if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent=`أكّد: آخر غيار = ${kmFmt(c.km)} كم`; return }
+    const x={...c,oilKm:+c.km||0,oilAt:today(),updatedAt:Date.now()}; API.put('cars',x).then(()=>toast('انحفظ غيار الزيت')).catch(errToast); openCar(c.id); render() };
+}
+function editCar(id){
+  const isNew=!id, c=isNew?{id:'car'+uid(),plate:'',model:'',driverId:'',visiteUntil:'',insuranceUntil:'',km:0,kmAt:today(),oilKm:0,oilEvery:5000,active:true,createdAt:Date.now()}:{...(DB.load().cars||[]).find(x=>x.id===id)};
+  const people=DB.load().users.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  openModal(`<div class="shead"><h2>${ic('car',18)} ${isNew?'سيارة جديدة':'تعديل السيارة'}</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div class="row2"><div><label>رقم اللوحة</label><input id="cvP" value="${esc(c.plate)}" dir="ltr" placeholder="1234 AB 01"></div>
+      <div><label>النوع</label><input id="cvM" value="${esc(c.model)}" dir="ltr" placeholder="Suzuki Grand Vitara"></div>
+      <div><label>السائق المسؤول</label><select id="cvD"><option value="">— اختار —</option>${people.map(u=>`<option value="${u.id}" ${u.id===c.driverId?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
+      <div><label>الحالة</label><select id="cvA"><option value="1" ${c.active!==false?'selected':''}>شغّالة</option><option value="0" ${c.active===false?'selected':''}>موقوفة</option></select></div>
+      <div><label>انتهاء الفحص الفني (visite)</label><input id="cvV" type="date" value="${c.visiteUntil||''}"></div>
+      <div><label>انتهاء التأمين</label><input id="cvI" type="date" value="${c.insuranceUntil||''}"></div>
+      <div><label>العداد الحالي (كم)</label><input id="cvK" type="number" min="0" value="${+c.km||0}"></div>
+      <div><label>العداد عند آخر غيار زيت</label><input id="cvO" type="number" min="0" value="${+c.oilKm||0}"></div>
+      <div><label>غيار الزيت كل (كم)</label><input id="cvE" type="number" min="500" step="500" value="${+c.oilEvery||5000}"></div></div>
+    <div class="err" id="cvErr"></div>
+    <div class="actions"><button class="primary" id="cvS">حفظ</button><button id="cvC">إلغاء</button>${isNew?'':`<button class="danger" id="cvDel" style="margin-right:auto">${ic('trash',15)} حذف</button>`}</div>`);
+  $('#mClose').onclick=$('#cvC').onclick=closeModal;
+  $('#cvS').onclick=()=>{ const km=+$('#cvK').value||0, oil=+$('#cvO').value||0;
+    c.plate=$('#cvP').value.trim().toUpperCase(); c.model=$('#cvM').value.trim(); c.driverId=$('#cvD').value; c.active=$('#cvA').value==='1';
+    c.visiteUntil=$('#cvV').value; c.insuranceUntil=$('#cvI').value; c.oilEvery=+$('#cvE').value||5000;
+    if(!c.plate) return $('#cvErr').textContent='اكتب رقم اللوحة'; if(oil>km) return $('#cvErr').textContent='عداد آخر غيار ما بيصير أكبر من العداد الحالي';
+    if(km!==+c.km) c.kmAt=today(); c.km=km; c.oilKm=oil; c.updatedAt=Date.now();
+    API.put('cars',c).then(()=>toast('انحفظت السيارة')).catch(errToast); closeModal(); render() };
+  if($('#cvDel')) $('#cvDel').onclick=()=>{ const b=$('#cvDel'); if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='متأكد؟';return} API.del('cars',c.id).catch(errToast); closeModal(); render() };
+}
+function openWeekly(carId){
+  const c=(DB.load().cars||[]).find(x=>x.id===carId); if(!c) return; let photo='';
+  openModal(`<div class="shead"><h2>${ic('check',18)} الفحص الأسبوعي</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div>${plateHtml(c)} <span class="small muted">${esc(c.model||'')}</span></div>
+    <label>العداد اليوم (كم)</label><input id="wkK" type="number" inputmode="numeric" min="${+c.km||0}" placeholder="آخر رقم: ${kmFmt(c.km)}">
+    <label>الفحص</label><div class="checklist card" style="padding:0 10px">${CHECK_ITEMS.map(([k,l])=>`<button type="button" class="citem" data-ci="${k}">${ic('box',22)}<span>${l} تمام</span></button>`).join('')}</div>
+    <label>صورة السيارة (إجبارية)</label><div class="photos"><label class="ph add" id="wkPh">${ic('camera',20)}<span>صوّر</span><input type="file" accept="image/*" capture="environment" id="wkP" hidden></label></div>
+    <label>ملاحظة (اختيارية)</label><textarea id="wkN" rows="2"></textarea>
+    <div class="err" id="wkE"></div>
+    <div class="actions"><button class="primary" id="wkS">${ic('send',15)} إرسال للموافقة</button><button id="wkC">إلغاء</button></div>`);
+  $('#mClose').onclick=$('#wkC').onclick=closeModal;
+  const items={}; document.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ci; items[k]=!items[k]; b.classList.toggle('on',items[k]); b.querySelector('.ic').outerHTML=ic(items[k]?'boxcheck':'box',22) });
+  $('#wkP').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ photo=await shrink(f,800); $('#wkPh').outerHTML=`<span class="ph"><img src="${photo}" alt=""></span>` }catch(err){ errToast(err) } };
+  $('#wkS').onclick=()=>{ const km=+$('#wkK').value;
+    if(!$('#wkK').value) return $('#wkE').textContent='اكتب رقم العداد';
+    if(km<(+c.km||0)) return $('#wkE').textContent=`الرقم أقل من آخر عداد (${kmFmt(c.km)} كم)`;
+    if(!photo) return $('#wkE').textContent='لازم تحط صورة للسيارة';
+    const x={id:'chk'+uid(),carId:c.id,driverId:me.id,km,items:Object.fromEntries(CHECK_ITEMS.map(([k])=>[k,!!items[k]])),photo,note:$('#wkN').value.trim(),status:'pending',createdAt:Date.now()};
+    API.put('carChecks',x).then(()=>toast('انبعت الفحص للموافقة')).catch(errToast); closeModal(); render() };
+}
+function openCheckReview(id){
+  const x=(DB.load().carChecks||[]).find(y=>y.id===id); if(!x) return; const c=(DB.load().cars||[]).find(y=>y.id===x.carId)||{};
+  openModal(`<div class="shead"><h2>${ic('check',18)} فحص ${esc(uname(x.driverId))}</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div>${plateHtml(c)} <span class="small muted">${esc(c.model||'')} · ${fmtTime(x.createdAt)}</span></div>
+    <div class="cgrid2" style="margin-top:8px"><div><span>العداد الجديد</span><b>${kmFmt(x.km)} كم</b></div><div><span>العداد قبل</span><b>${kmFmt(c.km)} كم</b><small>+${kmFmt(x.km-(+c.km||0))} كم</small></div></div>
+    <div class="card" style="margin-top:8px">${CHECK_ITEMS.map(([k,l])=>`<div class="ditem ${x.items?.[k]?'on':''}" style="${x.items?.[k]?'':'color:var(--danger)'}">${ic(x.items?.[k]?'boxcheck':'late',16)}<span>${l}</span></div>`).join('')}</div>
+    ${x.note?`<div class="ro" data-notr>${esc(x.note)}</div>`:''}
+    ${x.photo?`<img src="${x.photo}" alt="" style="width:100%;border-radius:10px;margin-top:8px">`:''}
+    ${x.status==='pending'&&carsAdmin()?`<div class="actions"><button class="primary" id="ckOk">${ic('check',15)} موافقة</button><button class="danger" id="ckNo">${ic('x',15)} رفض</button></div>`:`<div class="small muted" style="margin-top:8px">${({approved:'موافق عليه',rejected:'مرفوض'}[x.status]||'')} ${x.reviewedBy?'· '+esc(uname(x.reviewedBy)):''}</div>`}`);
+  $('#mClose').onclick=closeModal;
+  const done=(st)=>{ const y={...x,status:st,reviewedBy:me.id,reviewedAt:Date.now()}; API.put('carChecks',y).catch(errToast);
+    if(st==='approved' && c.id && x.km>=(+c.km||0)) API.put('cars',{...c,km:x.km,kmAt:isoLocal(new Date(x.createdAt)),updatedAt:Date.now()}).catch(errToast);
+    toast(st==='approved'?'انوافق، وتحدّث العداد':'انرفض الفحص'); closeModal(); render() };
+  if($('#ckOk')) $('#ckOk').onclick=()=>done('approved'); if($('#ckNo')) $('#ckNo').onclick=()=>done('rejected');
+}
+function openFault(id,carId){
+  const ex=id&&(DB.load().carFaults||[]).find(y=>y.id===id);
+  if(ex){ const c=(DB.load().cars||[]).find(y=>y.id===ex.carId)||{};
+    openModal(`<div class="shead"><h2>${ic('late',18)} عطل</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+      <div>${plateHtml(c)} <span class="small muted">${esc(uname(ex.by))} · ${fmtTime(ex.createdAt)}</span></div>
+      <div class="ro" data-notr style="margin-top:8px">${esc(ex.text).replace(/\n/g,'<br>')}</div>
+      ${ex.photo?`<img src="${ex.photo}" alt="" style="width:100%;border-radius:10px;margin-top:8px">`:''}
+      ${ex.status!=='open'?`<div class="small muted" style="margin-top:8px">تصلّح ${ex.closedAt?fmtTime(ex.closedAt):''} ${ex.closedBy?'· '+esc(uname(ex.closedBy)):''}</div>`:''}
+      ${carsAdmin()&&ex.status==='open'?`<div class="actions"><button class="primary" id="ftClose">${ic('check',15)} تصلّح، سكّر البلاغ</button></div>`:''}`);
+    $('#mClose').onclick=closeModal;
+    if($('#ftClose')) $('#ftClose').onclick=()=>{ API.put('carFaults',{...ex,status:'closed',closedAt:Date.now(),closedBy:me.id}).then(()=>toast('انسكّر البلاغ')).catch(errToast); closeModal(); render() };
+    return }
+  const c=(DB.load().cars||[]).find(y=>y.id===carId); if(!c) return; let photo='';
+  openModal(`<div class="shead"><h2>${ic('late',18)} بلاغ عطل</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div>${plateHtml(c)} <span class="small muted">${esc(c.model||'')}</span></div>
+    <label>شو المشكلة؟</label><textarea id="ftT" rows="3" placeholder="مثلاً: صوت بالفرامل لما أوقف"></textarea>
+    <label>صورة (إذا في)</label><div class="photos"><label class="ph add" id="ftPh">${ic('camera',20)}<span>صورة</span><input type="file" accept="image/*" id="ftP" hidden></label></div>
+    <div class="err" id="ftE"></div>
+    <div class="actions"><button class="primary" id="ftS">${ic('send',15)} إرسال البلاغ</button><button id="ftC">إلغاء</button></div>`);
+  $('#mClose').onclick=$('#ftC').onclick=closeModal;
+  $('#ftP').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ photo=await shrink(f,800); $('#ftPh').outerHTML=`<span class="ph"><img src="${photo}" alt=""></span>` }catch(err){ errToast(err) } };
+  $('#ftS').onclick=()=>{ const t=$('#ftT').value.trim(); if(!t) return $('#ftE').textContent='اكتب شو المشكلة';
+    API.put('carFaults',{id:'flt'+uid(),carId:c.id,driverId:c.driverId||me.id,by:me.id,text:t,photo,status:'open',createdAt:Date.now()}).then(()=>toast('انبعت البلاغ')).catch(errToast); closeModal(); render() };
+}
+function printCars(){
+  const cars=myCars().slice().sort((a,b)=>String(a.plate).localeCompare(String(b.plate))), fr=LANG==='fr';
+  const cls=d=>{ const n=daysTo(d); return n===null?'':n<=15?'red':'' };
+  const H=fr?['Plaque','Modèle','Chauffeur','Visite technique','Assurance','Kilométrage','Reste avant vidange','État']:['اللوحة','النوع','السائق','الفحص الفني','التأمين','العداد','باقي للزيت','الحالة'];
+  const html=`<div class="pr-head"><b>${fr?'Liste des véhicules':'لائحة السيارات'}</b><span>${fmtDate(today())}</span></div>
+    <table><thead><tr>${H.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${cars.map(c=>`<tr>
+      <td class="pl">${esc(c.plate)}</td><td>${esc(c.model||'')}</td><td>${esc(uname(c.driverId))}</td>
+      <td class="${cls(c.visiteUntil)}">${c.visiteUntil?fmtDateL(c.visiteUntil,fr)+' '+new Date(c.visiteUntil+'T12:00:00').getFullYear():'—'}</td>
+      <td class="${cls(c.insuranceUntil)}">${c.insuranceUntil?fmtDateL(c.insuranceUntil,fr)+' '+new Date(c.insuranceUntil+'T12:00:00').getFullYear():'—'}</td>
+      <td>${kmFmt(c.km)} km</td><td class="${oilLeft(c)<=500?'red':''}">${kmFmt(oilLeft(c))} km</td><td>${c.active===false?(fr?'Arrêt':'موقوفة'):(fr?'En service':'شغّالة')}</td></tr>`).join('')}</tbody></table>`;
+  let box=$('#printArea'); if(!box){ box=document.createElement('div'); box.id='printArea'; document.body.appendChild(box) }
+  box.innerHTML=html; box.setAttribute('data-notr','');
+  try{ window.print() }catch(e){ toast('الطباعة ما بتشتغل هون') }
+}
+
+/* ---- استيراد لائحة السيارات ---- */
+function parseDateAny(s){ s=String(s||'').trim(); if(!s||s==='-'||s==='—') return '';
+  let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/); if(m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/); if(m){ let y=+m[3]; if(y<100) y+=2000; if(+m[2]>12) return null; return `${y}-${pad(m[2])}-${pad(m[1])}` }
+  return null }
+const numAny = s => +String(s||'').replace(/[^\d]/g,'')||0;
+function findUser(s){ const n=AR(s).trim(); if(!n) return null; const p=normPhone(s), us=DB.load().users;
+  return us.find(u=>AR(u.name).trim()===n || (p.length>=8&&normPhone(u.phone)===p) || String(u.aliases||'').split(/[،,]/).some(a=>a.trim()&&AR(a).trim()===n))
+      || us.find(u=>AR(u.name).trim().split(/\s+/)[0]===n.split(/\s+/)[0] && us.filter(v=>AR(v.name).trim().split(/\s+/)[0]===n.split(/\s+/)[0]).length===1) || null }
+function parseCarList(text){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  return lines.map((l,i)=>{ const sep=l.includes('\t')?'\t':l.includes(';')?';':l.includes('|')?'|':',';
+    const c=l.split(sep).map(x=>x.trim());
+    if(i===0 && /لوحة|اللوحة|plaque|plate/i.test(c[0])) return null;
+    const r={line:i+1,plate:(c[0]||'').toUpperCase(),model:c[1]||'',driverTxt:c[2]||'',errs:[],warns:[]};
+    if(!r.plate) r.errs.push('ما في رقم لوحة');
+    const v=parseDateAny(c[3]), ins=parseDateAny(c[4]);
+    if(v===null) r.errs.push('تاريخ الفحص الفني مش مفهوم'); else r.visiteUntil=v;
+    if(ins===null) r.errs.push('تاريخ التأمين مش مفهوم'); else r.insuranceUntil=ins;
+    r.km=numAny(c[5]); r.oilKm=c[6]?numAny(c[6]):r.km; r.oilEvery=c[7]?numAny(c[7]):5000;
+    if(r.oilKm>r.km) r.errs.push('عداد آخر زيت أكبر من العداد');
+    const u=findUser(r.driverTxt); r.driverId=u?.id||''; r.driverName=u?.name||'';
+    if(r.driverTxt&&!u) r.warns.push('ما لقيت السائق «'+r.driverTxt+'»، بتنضاف بدون سائق');
+    r.exists=(DB.load().cars||[]).find(x=>String(x.plate).replace(/\s/g,'')===r.plate.replace(/\s/g,''));
+    return r }).filter(Boolean);
+}
+function openCarImport(){
+  openModal(`<div class="shead"><h2>${ic('upload',18)} استيراد سيارات</h2><button class="xbtn" id="mClose" aria-label="إغلاق">${ic('x',18)}</button></div>
+    <div class="small muted">كل سيارة بسطر. الأعمدة بالترتيب:<br><b>اللوحة ; النوع ; السائق ; الفحص الفني ; التأمين ; العداد ; عداد آخر زيت ; الزيت كل كم</b><br>
+    فيك تنسخ من Excel وتلصق مباشرة، أو تفصل بـ <b>;</b>. التواريخ متل 25/12/2026. آخر عمودين اختياريين. وإذا اللوحة موجودة، بتتحدّث بياناتها.</div>
+    <textarea id="imT" rows="8" dir="ltr" style="margin-top:8px;font-size:13px" placeholder="2841 KM 01; Suzuki Grand Vitara; أحمد; 07/12/2026; 28/03/2027; 84250; 79900; 5000"></textarea>
+    <div class="actions"><button class="primary" id="imP">${ic('check',15)} معاينة</button><button id="imC">إلغاء</button></div>
+    <div id="imR"></div>`);
+  $('#mClose').onclick=$('#imC').onclick=closeModal;
+  $('#imP').onclick=()=>{ const rows=parseCarList($('#imT').value); const ok=rows.filter(r=>!r.errs.length);
+    $('#imR').innerHTML=rows.length?`<div class="sect"><h3>${ic('check',15)} ${ok.length} من ${rows.length} جاهزين</h3>
+      ${rows.map(r=>`<div class="imrow ${r.errs.length?'bad':''}"><span class="plate" data-notr>${esc(r.plate||'؟')}</span><div class="tbody"><div class="small"><b data-notr>${esc(r.model)}</b> · ${r.driverName?esc(r.driverName):'<span class="muted">بدون سائق</span>'} · ${kmFmt(r.km)} كم ${r.exists?'<span class="ca warn">تحديث</span>':'<span class="ca ok">جديدة</span>'}</div>
+        <div class="small muted">الفحص الفني ${r.visiteUntil?fmtDate(r.visiteUntil):'—'} · التأمين ${r.insuranceUntil?fmtDate(r.insuranceUntil):'—'}</div>
+        ${r.errs.map(e=>`<div class="small txt-late">✕ سطر ${r.line}: ${esc(e)}</div>`).join('')}${r.warns.map(e=>`<div class="small" style="color:var(--warn)">! ${esc(e)}</div>`).join('')}</div></div>`).join('')}
+      ${ok.length?`<div class="actions"><button class="primary" id="imGo">${ic('upload',15)} استيراد ${ok.length} سيارة</button></div>`:''}</div>`:'<div class="small muted" style="margin-top:8px">ما في أسطر</div>';
+    if($('#imGo')) $('#imGo').onclick=()=>{ let n=0; ok.forEach(r=>{ const base=r.exists?{...r.exists}:{id:'car'+uid(),active:true,createdAt:Date.now()};
+        const c={...base,plate:r.plate,model:r.model||base.model||'',driverId:r.driverId||base.driverId||'',visiteUntil:r.visiteUntil||base.visiteUntil||'',insuranceUntil:r.insuranceUntil||base.insuranceUntil||'',km:r.km||base.km||0,kmAt:today(),oilKm:r.oilKm,oilEvery:r.oilEvery||5000,updatedAt:Date.now()};
+        API.put('cars',c).catch(errToast); n++ });
+      toast(`انضافت/تحدّثت ${n} سيارة`); closeModal(); UI.carTab='list'; render() };
+  };
 }
 
 /* ---- تنبيهات المهام اللي ما خلصت ---- */
@@ -2350,7 +2633,7 @@ const API = {
     me={id:user.uid,...p.data()}; mem=emptyMem(); mem.users=[me];
     this.subscribe(); startApp();
   },
-  sig(){ return [isTop(me),canDaily(),scopeOf(me).join('+')].join('|') },
+  sig(){ return [isTop(me),canDaily(),scopeOf(me).join('+'),carsAdmin()].join('|') },
   subscribe(){
     const {fs,db}=this.fb; const onErr=e=>errToast(e); const C=n=>fs.collection(db,n); const W=fs.where;
     this.curSig=this.sig();
@@ -2379,6 +2662,8 @@ const API = {
     }
     listen('personal','mine',fs.collection(db,'personal',me.id,'items'));
     if(me.role==='manager') listen('mgrItems','all',C('mgrItems'));
+    if(carsAdmin()){ listen('cars','all',C('cars')); listen('carChecks','all',C('carChecks')); listen('carFaults','all',C('carFaults')) }
+    else { listen('cars','mine',Q('cars',W('driverId','==',me.id))); listen('carChecks','mine',Q('carChecks',W('driverId','==',me.id))); listen('carFaults','mine',Q('carFaults',W('driverId','==',me.id))) }
     if(isTop(me)) listen('milestones','all',C('milestones')); else if(inScope('project')) listen('milestones','dept',Q('milestones',W('dept','==','project')));
     this.unsubs.push(fs.onSnapshot(fs.doc(db,'settings','project'), s=>{ mem.settings.project=s.exists()?s.data():{}; render() }, ()=>{}));
     // بنود القوائم المشتركة: منفتح مستمع لكل قائمة
@@ -2439,7 +2724,7 @@ const API = {
     const cred=await auth.createUserWithEmailAndPassword(sa,email,pass); await auth.signOut(sa); return {uid:cred.user.uid,email} },
   async putUser(u,isNew,pass,oldPhone){
     if(!LIVE) return; const {fs,db,auth,au}=this.fb;
-    const prof={name:u.name,phone:u.phone,role:u.role,dept:u.dept,email:u.email||'',lang:u.lang||'ar',aliases:u.aliases||'',active:true};
+    const prof={name:u.name,phone:u.phone,role:u.role,dept:u.dept,email:u.email||'',lang:u.lang||'ar',aliases:u.aliases||'',carsAdmin:!!u.carsAdmin,active:true};
     const phoneChanged=!isNew && normPhone(oldPhone)!==normPhone(u.phone);
     if(isNew||phoneChanged){ const ex=await fs.getDoc(fs.doc(db,'logins',u.phone)); if(ex.exists()) throw {code:'phone-used'} }
     if(isNew){
