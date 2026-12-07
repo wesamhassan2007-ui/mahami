@@ -241,6 +241,8 @@ button:active{transform:scale(.97)}
 .citem.on span{color:var(--ink3);text-decoration:line-through}
 .citem.on .ic{color:var(--ok)}
 .citem .cb{border:0;background:transparent;padding:0;display:grid}
+.citem .item-delete{flex:none;min-width:44px;min-height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center}
+.citem .item-delete .ic{color:var(--danger)}
 button.citem:active{transform:none;background:#f8f7f4}
 .citem.on>.ic,.citem.on .cb .ic{animation:pop .35s}
 .ditem{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 0;color:var(--ink2)}
@@ -2375,10 +2377,11 @@ function renderItems(ctx, headHtml){
   const G=[['late','متأخر',x=>!x.done&&x.date&&x.date<td],['today','اليوم',x=>!x.done&&x.date===td],['next','جاي',x=>!x.done&&x.date>td],['nodate','بدون تاريخ',x=>!x.done&&!x.date],['done','خلصتهن',x=>x.done]];
   let h=headHtml+`<form class="quick" id="qkF"><input id="qkT" placeholder="شو بدك تعمل؟" autocomplete="off"><input id="qkD" type="date" value="${td}"><button class="primary ibtn" aria-label="إضافة">${ic('plus',18)}</button></form>
     <div class="small muted" style="margin:-2px 0 6px">للتكرار (يومي، أسبوعي…) اضغط عـ البند بعد ما تضيفه.</div>`;
+  const deleteLabel=LANG==='fr'?'Supprimer':'حذف';
   let any=false;
   G.forEach(([k,l,f])=>{ let xs=it.filter(f); if(!xs.length) return; any=true;
     xs.sort((a,b)=>k==='done'?(b.doneAt||0)-(a.doneAt||0):String((a.date||'')+(a.time||'')).localeCompare(String((b.date||'')+(b.time||'')))); if(k==='done') xs=xs.slice(0,15);
-    h+=`<h3 class="sh g-${k}">${l} <span class="muted">(${xs.length})</span></h3><div class="card checklist">${xs.map(x=>`<div class="citem ${x.done?'on':''}"><button class="cb" data-t="${x.id}" aria-label="تم">${ic(x.done?'boxcheck':'box',22)}</button><span data-o="${x.id}"><span data-notr>${esc(x.title)}</span>${x.time?` <small>${x.time}</small>`:''}${x.date&&k!=='today'?` <small>${fmtDate(x.date)}</small>`:''}${x.repeat&&x.repeat!=='none'?` <small class="rep">${ic('repeat',12)} ${repeatLabel(x)}</small>`:''}${x.note?` <small>${ic('message',12)}</small>`:''}${x.by&&ctx.col!=='personal'?` <small>· ${esc(uname(x.by))}</small>`:''}</span></div>`).join('')}</div>` });
+    h+=`<h3 class="sh g-${k}">${l} <span class="muted">(${xs.length})</span></h3><div class="card checklist">${xs.map(x=>`<div class="citem ${x.done?'on':''}"><button class="cb" data-t="${x.id}" aria-label="تم">${ic(x.done?'boxcheck':'box',22)}</button><span data-o="${x.id}"><span data-notr>${esc(x.title)}</span>${x.time?` <small>${x.time}</small>`:''}${x.date&&k!=='today'?` <small>${fmtDate(x.date)}</small>`:''}${x.repeat&&x.repeat!=='none'?` <small class="rep">${ic('repeat',12)} ${repeatLabel(x)}</small>`:''}${x.note?` <small>${ic('message',12)}</small>`:''}${x.by&&ctx.col!=='personal'?` <small>· ${esc(uname(x.by))}</small>`:''}</span>${ctx.col==='personal'?`<button type="button" class="item-delete" data-item-delete="${x.id}" aria-label="${deleteLabel}" title="${deleteLabel}">${ic('trash',18)}</button>`:''}</div>`).join('')}</div>` });
   if(!any) h+=`<div class="empty"><span class="eico">${ic('notebook',28)}</span><div>القائمة فاضية</div><span class="small">اكتب فوق شو بدك تعمل</span></div>`;
   ctx.el.innerHTML=h;
   $('#qkF').onsubmit=e=>{ e.preventDefault(); const t=$('#qkT').value.trim(); if(!t) return;
@@ -2387,6 +2390,12 @@ function renderItems(ctx, headHtml){
     if(!x.done && x.repeat && x.repeat!=='none'){ x.lastDone=Date.now(); x.lastDoneBy=me.id; x.date=nextOcc(x); toast('تم ✓ · الموعد الجاي '+fmtDate(x.date)) }
     else { x.done=!x.done; x.doneAt=x.done?Date.now():null }
     API.put(ctx.col,x).catch(errToast); render() });
+  ctx.el.querySelectorAll('[data-item-delete]').forEach(b=>b.onclick=async()=>{
+    if(!confirm(LANG==='fr'?'Supprimer cet élément ?':'متأكد بدك تمسح هالبند؟')) return;
+    b.disabled=true;
+    try { await API.del(ctx.col,b.dataset.itemDelete); render() }
+    catch(e){ b.disabled=false; errToast(e) }
+  });
   ctx.el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>openItem(ctx,b.dataset.o));
 }
 const ctxMgr = () => ({col:'mgrItems', el:$('#page-mgr'), items:()=>DB.load().mgrItems, base:{}});
@@ -2692,9 +2701,13 @@ const API = {
     if(!LIVE) return; const {fs,db}=this.fb; return fs.setDoc(fs.doc(db,'settings','roles'),{roles:JSON.parse(JSON.stringify(roles))});
   },
   async del(col,id,listId){
+    if(LIVE && col==='personal'){
+      const {fs,db}=this.fb;
+      await fs.deleteDoc(fs.doc(db,'personal',me.id,'items',id));
+    }
     const data=DB.load(); data[col]=data[col].filter(x=>x.id!==id); DB.save();
-    if(!LIVE) return; const {fs,db}=this.fb;
-    return fs.deleteDoc(col==='personal' ? fs.doc(db,'personal',me.id,'items',id) : col==='listItems' ? fs.doc(db,'lists',listId,'items',id) : fs.doc(db,col,id));
+    if(!LIVE || col==='personal') return; const {fs,db}=this.fb;
+    return fs.deleteDoc(col==='listItems' ? fs.doc(db,'lists',listId,'items',id) : fs.doc(db,col,id));
   },
   async login(phone,pass){
     const {fs,db,auth,au}=this.fb;
