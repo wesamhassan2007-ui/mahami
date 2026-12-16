@@ -539,6 +539,9 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
 .bnav button.on{color:#fff;background:var(--navy2);box-shadow:inset 0 3px 0 var(--orange);border-radius:0 0 12px 12px}
 .bnav button.on .ic{color:var(--orange)}
 .badge{background:var(--danger);border:2px solid var(--navy);height:20px;line-height:16px;font-weight:800}
+.cielink{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0a2a8a,#0b3fd1);color:#fff;text-decoration:none;min-height:56px}
+.cielink b{font-size:22px}.cielink span{flex:1;display:flex;flex-direction:column;font-weight:600}.cielink small{font-weight:400;font-size:12px;opacity:.85}.cielink i{font-style:normal;font-size:22px}
+[dir=ltr] .cielink i{transform:scaleX(-1)}
 </style>
 </head>
 <body>
@@ -587,6 +590,7 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
     </div>
   </header>
   <div class="wrap" id="page-tasks">
+    <a class="cielink hidden" id="cieLink" href="https://claude.ai/artifact/7w24oCqajegfzbgZKZqcYx" target="_blank" rel="noopener"><b>⚡</b><span>فواتير الكهرباء CIE<small>5 كونتيرات، المبالغ، الدفع والمقارنة</small></span><i>‹</i></a>
     <div class="tabs" id="tabs"></div>
     <div class="stats" id="stats"></div>
     <div class="tools">
@@ -1293,6 +1297,7 @@ function updateBadges(){
   setBadge('mine', myItems().filter(x=>!x.done && x.date && x.date<=today()).length);
   const lsts=myLists(); $('#navLists').classList.toggle('hidden', !lsts.length && !isTop(me));
   const isMgr=me.role==='manager'; $('#navMgr').classList.toggle('hidden',!isMgr);
+  $('#cieLink').classList.toggle('hidden',!isMgr);
   $('#navCars').classList.toggle('hidden',!hasCarsAccess());
   setBadge('cars', hasCarsAccess() ? myCars().reduce((n,c)=>n+carAlerts(c).length,0) + (carsAdmin()?(DB.load().carChecks||[]).filter(x=>x.status==='pending').length:0) : 0);
   setBadge('mgr', isMgr ? DB.load().mgrItems.filter(x=>!x.done && x.date && x.date<=today()).length : 0);
