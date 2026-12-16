@@ -558,6 +558,11 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
 .ebar{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:5px 0}
 .et{height:12px;background:#EEF1F4;border-radius:6px;overflow:hidden}.et i{display:block;height:100%;background:#0b3fd1;border-radius:6px}
 .g{color:var(--ok)}
+.ebar2{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:6px 0}
+.et2{height:14px;background:#EEF1F4;border-radius:6px;overflow:hidden;display:flex}.et2 i{display:block;height:100%}.et2 .c{background:#0b3fd1}.et2 .f{background:#93b4f5}
+.elg{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:4px 0 8px}.elg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.etbl{width:100%;border-collapse:collapse;font-size:12.5px}.etbl th,.etbl td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.etbl th{color:var(--muted);font-weight:600}
+.ewhy{font-size:12.5px;padding:3px 0;color:var(--ink,#1f2937)}.up{color:var(--danger)}.dn{color:var(--ok)}
 @media(max-width:420px){.ehero{grid-template-columns:1fr}.edonut{justify-self:center}}
 </style>
 </head>
@@ -1986,7 +1991,7 @@ function renderElec(){
       <div class="small">${pb.length} فواتير${cons.length?` · ${cons.length} عليها استهلاك (<bdi dir="ltr">${eN(cons.reduce((s,b)=>s+(+b.kwh||0),0))} kWh</bdi>)`:''}${pb.length-cons.length?` · ${pb.length-cons.length} رسوم ثابتة بس`:''}</div>
       ${pb.length?`<div class="erow2"><span>آخر مهلة: <b>${esc(eDL(due))}</b>${left!==null?(left>=0?` · باقي ${left} يوم`:` · متأخرة ${-left} يوم`):''}</span><span class="epill ${paid===pb.length?'ok':paid?'part':'no'}">${paid===pb.length?'مدفوعة كلها':paid?`مدفوع ${paid} من ${pb.length}`:'مش مدفوعة'}</span></div>`:''}</div>
       <div class="edonut" style="--p:${pct}"><b>${pct}%</b><small>استهلاك</small></div></div>
-    <div class="tools2" style="margin:10px 0">${ps.length>1?`<select id="ePer" style="width:auto">${ps.slice().reverse().map(p=>`<option value="${p}" ${p===cur?'selected':''}>${esc(ePL(p))}</option>`).join('')}</select>`:''}<button class="tbtn" id="eImp">${ic('upload',15)} استيراد من Claude</button></div>
+    <div class="tools2" style="margin:10px 0">${ps.length>1?`<select id="ePer" style="width:auto">${ps.slice().reverse().map(p=>`<option value="${p}" ${p===cur?'selected':''}>${esc(ePL(p))}</option>`).join('')}</select>`:''}<button class="tbtn" id="eStat">📊 تحليل الفواتير</button><button class="tbtn" id="eImp">${ic('upload',15)} استيراد من Claude</button></div>
     <div class="list">${accs.map(a=>{ const b=pb.find(x=>x.ref===a.ref);
       return `<div class="erow"><button class="einfo" data-ea="${esc(a.ref)}"><span class="eav ${b&&+b.kwh>0?'hi':''}">${esc(eIni(a.name))}</span><span class="tbody"><span class="t">${esc(a.name)}</span><span class="meta"><span>كونتير ${esc(a.compteur)}</span>${b&&+b.kwh>0?`<span>${ic('zap',12)}<bdi dir="ltr">${eN(b.kwh)} kWh</bdi></span>`:''}</span></span><span class="eamt">${b?eN(b.amount):'—'}</span></button>
         ${b?`<button class="paybtn ${b.status==='paid'?'done':''}" data-ep="${esc(b.id)}">${b.status==='paid'?'✓ مدفوعة'+(b.paidOn?' '+esc(eDL(b.paidOn).slice(0,5)):''):'Payé'}</button>`:''}</div>` }).join('')}</div>`;
@@ -1997,6 +2002,7 @@ function renderElec(){
     <h3 class="sh">${ic('calendar',15)} الفترات الجاية</h3><div class="card">${(()=>{ let p=ps[ps.length-1], o=''; for(let i=0;i<3&&p;i++){ p=eNext(p); o+=`<div class="hrow"><b>${esc(ePL(p))}</b><span class="muted">لسا ما وصلت</span></div>` } return o })()}</div>`;
   el.innerHTML=h;
   $('#eHome').onclick=()=>showPage('tasks');
+  $('#eStat').onclick=()=>openElecStats();
   if($('#ePer')) $('#ePer').onchange=e=>{ UI.ePer=e.target.value; renderElec() };
   $('#eImp').onclick=openElecImport;
   el.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>openElecAcc(b.dataset.ea));
@@ -2035,6 +2041,60 @@ function openElecAcc(ref){
     API.del('elecBills',b.id).then(()=>toast('انحذفت الفاتورة')).catch(errToast); render(); openElecAcc(ref) };
   $('#eNew').onclick=()=>editElecBill(null,ref);
   $('#eAccEd').onclick=()=>editElecAcc(ref);
+}
+
+/* ---- تحليل فواتير الكهرباء: فترة بفترة، كل كونتير، ليش طلعت الفاتورة هيك ---- */
+function openElecStats(){
+  const all=eBills(), years=[...new Set(all.map(b=>b.period.slice(0,4)))].sort().reverse();
+  if(!UI.eStY||(UI.eStY!=='all'&&!years.includes(UI.eStY))) UI.eStY=years[0]||'all';
+  const Y=UI.eStY, onlyPaid=!!UI.eStPaid;
+  const B=all.filter(b=>(Y==='all'||b.period.startsWith(Y))&&(!onlyPaid||b.status==='paid'));
+  const ps=[...new Set(B.map(b=>b.period))].sort(), accs=eAccs();
+  const sum=a=>a.reduce((s,b)=>s+(+b.amount||0),0), kw=a=>a.reduce((s,b)=>s+(+b.kwh||0),0);
+  const per=ps.map(p=>{ const x=B.filter(b=>b.period===p); return {p,t:sum(x),c:sum(x.filter(b=>+b.kwh>0)),f:sum(x.filter(b=>!(+b.kwh>0))),k:kw(x),n:x.length} });
+  const tot=sum(B), mx=Math.max(1,...per.map(x=>x.t)), hi=per.slice().sort((a,b)=>b.t-a.t)[0], lo=per.slice().sort((a,b)=>a.t-b.t)[0];
+  const allT=p=>sum(all.filter(b=>b.period===p&&(!onlyPaid||b.status==='paid')));
+  const pc=(a,b)=>b?((a/b-1)*100):null, arrow=v=>v===null?'':`<bdi dir="ltr"><b class="${v>0.5?'up':v<-0.5?'dn':'muted'}">${v>0.5?'▲':v<-0.5?'▼':'='}${Math.abs(v).toFixed(0)}%</b></bdi>`;
+  const ly=p=>(+p.slice(0,4)-1)+p.slice(4);
+  const why=(b,pr)=>{ if(!pr) return 'أول فاتورة مسجّلة لهالكونتير.';
+    const d=(+b.amount||0)-(+pr.amount||0), dk=(+b.kwh||0)-(+pr.kwh||0);
+    if(Math.abs(d)<1) return 'متل الفاتورة اللي قبلها تماماً.';
+    const amt=`<bdi dir="ltr">${d>0?'+':'−'}${eN(Math.abs(d))} FCFA</bdi>`;
+    if(+b.kwh>0||+pr.kwh>0){ if(dk) return `${d>0?'زادت':'نقصت'} ${amt} لأن الاستهلاك ${dk>0?'زاد':'نقص'} <bdi dir="ltr">${eN(Math.abs(dk))} kWh</bdi> (من ${eN(pr.kwh)} لـ ${eN(b.kwh)}).`;
+      return `${d>0?'زادت':'نقصت'} ${amt} والاستهلاك نفسو: يعني تغيّرت الرسوم أو الضرايب أو في متأخرات.` }
+    return `${d>0?'زادت':'نقصت'} ${amt} بلا استهلاك: تغيّرت الرسوم الثابتة (رسوم الدولة/RTI) أو في متأخرات.` };
+  const accHtml=accs.map(a=>{ const h=B.filter(b=>b.ref===a.ref).sort((x,y)=>x.period<y.period?-1:1); if(!h.length) return '';
+    const prevOf=b=>all.find(x=>x.ref===a.ref&&x.period===ePrev(b.period));
+    const last=h[h.length-1], lyB=all.find(x=>x.ref===a.ref&&x.period===ly(last.period));
+    return `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(a.name)}</b><span class="small muted" dir="ltr">${esc(a.compteur)}</span></div>
+      <div class="small muted" style="margin:2px 0 6px">المجموع <b><bdi dir="ltr">${eN(sum(h))} FCFA</bdi></b> · الاستهلاك <b><bdi dir="ltr">${eN(kw(h))} kWh</bdi></b>${kw(h)?` · معدّل الكيلو <bdi dir="ltr">${eN(sum(h.filter(b=>+b.kwh>0))/kw(h))} FCFA</bdi>`:' · رسوم ثابتة بس'}</div>
+      <div style="overflow-x:auto"><table class="etbl"><tr><th>الفترة</th><th>العدّاد</th><th>kWh</th><th>المبلغ</th><th></th></tr>
+      ${h.slice().reverse().map(b=>{ const pr=prevOf(b); return `<tr><td>${esc(ePL(b.period))}</td><td dir="ltr">${b.oldIdx!==''&&b.oldIdx!=null?eN(b.oldIdx)+' → '+eN(b.newIdx):'—'}</td><td dir="ltr">${eN(b.kwh)}</td><td dir="ltr">${eN(b.amount)}</td><td>${pr?arrow(pc(+b.amount,+pr.amount)):''}</td></tr>` }).join('')}</table></div>
+      <div style="margin-top:6px">${h.slice().reverse().slice(0,3).map(b=>`<div class="ewhy">• <b>${esc(ePL(b.period))}:</b> ${why(b,prevOf(b))}</div>`).join('')}
+      ${lyB?`<div class="ewhy">• عن نفس الفترة السنة الماضية (${esc(ePL(lyB.period))}): ${arrow(pc(+last.amount,+lyB.amount))}</div>`:''}</div></div>` }).join('');
+  openModal(`<div class="shead"><button class="xbtn" id="sX" aria-label="رجوع">${ic('x',18)}</button><h2>📊 تحليل فواتير الكهرباء</h2></div>
+    <div class="tools2" style="margin-bottom:10px"><select id="sY" style="width:auto">${years.map(y=>`<option value="${y}" ${y===Y?'selected':''}>سنة ${y}</option>`).join('')}<option value="all" ${Y==='all'?'selected':''}>كل الفترات</option></select>
+      <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sP" ${onlyPaid?'checked':''} style="width:auto"> المدفوعة بس</label></div>
+    ${!B.length?`<div class="empty"><div>ما في فواتير${onlyPaid?' مدفوعة':''} بهالفترة</div></div>`:`
+    <div class="cgrid2">
+      <div><span>المجموع</span><b><bdi dir="ltr">${eN(tot)} FCFA</bdi></b><small>${ps.length} فترات · ${B.length} فواتير</small></div>
+      <div><span>معدّل الفترة</span><b><bdi dir="ltr">${eN(tot/(ps.length||1))} FCFA</bdi></b></div>
+      <div><span>أعلى فترة</span><b class="up">${esc(ePL(hi.p))}</b><small><bdi dir="ltr">${eN(hi.t)} FCFA</bdi></small></div>
+      <div><span>أوطى فترة</span><b class="dn">${esc(ePL(lo.p))}</b><small><bdi dir="ltr">${eN(lo.t)} FCFA</bdi></small></div>
+      <div><span>مجموع الاستهلاك</span><b><bdi dir="ltr">${eN(kw(B))} kWh</bdi></b></div>
+      <div><span>رسوم ثابتة بس</span><b><bdi dir="ltr">${eN(sum(B.filter(b=>!(+b.kwh>0))))} FCFA</bdi></b><small>${tot?Math.round(sum(B.filter(b=>!(+b.kwh>0)))/tot*100):0}% من المجموع</small></div>
+    </div>
+    <h3 class="sh">${ic('calendar',15)} فترة بفترة</h3><div class="card">
+      <div class="elg"><span><i style="background:#0b3fd1"></i>كونتيرات عليها استهلاك</span><span><i style="background:#93b4f5"></i>رسوم ثابتة بس</span></div>
+      ${per.map((x,i)=>{ const pv=per[i-1]||(ps.length?{t:allT(ePrev(x.p))}:null), lyT=allT(ly(x.p));
+        return `<div class="ebar2"><span>${esc(ePL(x.p))}</span><span class="et2"><i class="c" style="width:${(x.c/mx*100).toFixed(1)}%"></i><i class="f" style="width:${(x.f/mx*100).toFixed(1)}%"></i></span><span dir="ltr">${eN(x.t)} ${pv&&pv.t?arrow(pc(x.t,pv.t)):''}</span></div>
+          <div class="small muted" style="margin:-2px 0 4px"><bdi dir="ltr">${eN(x.k)} kWh</bdi>${lyT?` · عن السنة الماضية ${arrow(pc(x.t,lyT))}`:''}</div>` }).join('')}
+      ${ps.length<2?'<div class="small muted">المقارنة بتبيّن لمّا تنزل الفاتورة الجاية. التحليل بيكبر مع كل فاتورة.</div>':''}</div>
+    <h3 class="sh">${ic('zap',15)} كل كونتير لحالو</h3>${accHtml}`}
+    <div class="actions"><button id="sB">→ رجوع</button></div>`);
+  $('#sX').onclick=$('#sB').onclick=closeModal;
+  $('#sY').onchange=e=>{ UI.eStY=e.target.value; openElecStats() };
+  $('#sP').onchange=e=>{ UI.eStPaid=e.target.checked; openElecStats() };
 }
 
 /* ---- قراءة فاتورة CIE من الصورة: مجانية، جوّا التلفون (tesseract.js) ---- */
