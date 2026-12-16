@@ -1978,10 +1978,10 @@ function renderElec(){
   const due=(unpaid.length?unpaid:pb).map(b=>b.due).filter(Boolean).sort()[0];
   const left=due&&unpaid.length?Math.round((new Date(due+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5):null;
   const pct=tot?Math.round(consA/tot*100):0;
-  let h=`<div class="phead"><h2>${ic('zap',20)} الكهرباء</h2><div class="muted small">فواتير CIE · المدير ومساعد المدير</div></div>`;
+  let h=`<div class="phead"><div style="display:flex;align-items:center;gap:8px"><button class="tbtn" id="eHome" aria-label="رجوع">→ رجوع</button><h2 style="margin:0">${ic('zap',20)} الكهرباء</h2></div><div class="muted small">فواتير CIE · المدير ومساعد المدير</div></div>`;
   if(!accs.length){
     el.innerHTML=h+`<div class="empty"><span class="eico">${ic('zap',28)}</span><div>ما في فواتير لسا</div><span class="small">استورد الفواتير اللي جهّزها Claude</span><div class="actions" style="justify-content:center"><button class="primary" id="eImp">${ic('upload',15)} استيراد من Claude</button></div></div>`;
-    $('#eImp').onclick=openElecImport; return }
+    $('#eImp').onclick=openElecImport; $('#eHome').onclick=()=>showPage('tasks'); return }
   h+=`<div class="ehero"><div><div class="small">المجموع ${esc(ePL(cur))}</div><div class="ebig">${eN(tot)} <small>FCFA</small></div>
       <div class="small">${pb.length} فواتير${cons.length?` · ${cons.length} عليها استهلاك (<bdi dir="ltr">${eN(cons.reduce((s,b)=>s+(+b.kwh||0),0))} kWh</bdi>)`:''}${pb.length-cons.length?` · ${pb.length-cons.length} رسوم ثابتة بس`:''}</div>
       ${pb.length?`<div class="erow2"><span>آخر مهلة: <b>${esc(eDL(due))}</b>${left!==null?(left>=0?` · باقي ${left} يوم`:` · متأخرة ${-left} يوم`):''}</span><span class="epill ${paid===pb.length?'ok':paid?'part':'no'}">${paid===pb.length?'مدفوعة كلها':paid?`مدفوع ${paid} من ${pb.length}`:'مش مدفوعة'}</span></div>`:''}</div>
@@ -1996,6 +1996,7 @@ function renderElec(){
     ${tots.length<2?'<div class="small muted">المقارنة بتبيّن مع الفترة الجاية.</div>':''}</div>
     <h3 class="sh">${ic('calendar',15)} الفترات الجاية</h3><div class="card">${(()=>{ let p=ps[ps.length-1], o=''; for(let i=0;i<3&&p;i++){ p=eNext(p); o+=`<div class="hrow"><b>${esc(ePL(p))}</b><span class="muted">لسا ما وصلت</span></div>` } return o })()}</div>`;
   el.innerHTML=h;
+  $('#eHome').onclick=()=>showPage('tasks');
   if($('#ePer')) $('#ePer').onchange=e=>{ UI.ePer=e.target.value; renderElec() };
   $('#eImp').onclick=openElecImport;
   el.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>openElecAcc(b.dataset.ea));
@@ -2023,13 +2024,15 @@ function openElecAcc(ref){
       <div><span>آخر مهلة للدفع</span><b>${esc(eDL(b.due))}</b></div>
       <div><span>الحالة</span><b class="${b.status==='paid'?'g':'txt-late'}">${b.status==='paid'?'مدفوعة'+(b.paidOn?' '+esc(eDL(b.paidOn)):''):'مش مدفوعة'}</b></div>`:''}
     </div>
-    <div class="actions">${b?`<button class="paybtn ${b.status==='paid'?'done':''}" data-ep="${esc(b.id)}">${b.status==='paid'?'✓ مدفوعة':'Payé'}</button>${b.photo?`<button id="ePh">${ic('camera',15)} صورة الفاتورة</button>`:''}<button id="eEd">${ic('edit',15)} تعديل الفاتورة</button>`:''}<button id="eNew">${ic('plus',15)} فاتورة جديدة</button><button id="eAccEd">${ic('edit',15)} بيانات الكونتير</button></div>
+    <div class="actions">${b?`<button class="paybtn ${b.status==='paid'?'done':''}" data-ep="${esc(b.id)}">${b.status==='paid'?'✓ مدفوعة':'Payé'}</button>${b.photo?`<button id="ePh">${ic('camera',15)} صورة الفاتورة</button>`:''}<button id="eEd">${ic('edit',15)} تعديل الفاتورة</button><button class="danger" id="eDel">${ic('trash',15)} حذف الفاتورة</button>`:''}<button id="eNew">${ic('plus',15)} فاتورة جديدة</button><button id="eAccEd">${ic('edit',15)} بيانات الكونتير</button></div>
     ${hist.length?`<h3 class="sh">${ic('calendar',15)} الفواتير</h3>${hist.slice(0,12).map(x=>`<div class="ebar"><span>${esc(ePL(x.period))}</span><span class="et"><i style="width:${(+x.amount/hm*100).toFixed(1)}%"></i></span><span>${eN(x.amount)} <b class="${x.status==='paid'?'g':'txt-late'}">${x.status==='paid'?'✓':'•'}</b></span></div>`).join('')}`:''}
     <div class="actions"><button id="eBack2">→ رجوع</button></div>`);
   $('#eBack').onclick=$('#eBack2').onclick=()=>{ UI.eAcc=null; closeModal() };
   $('#modalRoot').querySelectorAll('[data-ep]').forEach(x=>x.onclick=()=>elecTogglePaid(x));
   if($('#ePh')) $('#ePh').onclick=()=>openModal(`<div class="shead"><button class="xbtn" id="pB" aria-label="رجوع">${ic('x',18)}</button><h2>${ic('camera',18)} ${esc(a.name)} · ${esc(ePL(b.period))}</h2></div><img src="${esc(b.photo)}" alt="" style="width:100%;border-radius:12px;display:block"><div class="actions"><button id="pB2">→ رجوع</button></div>`)||($('#pB').onclick=$('#pB2').onclick=()=>openElecAcc(ref));
   if($('#eEd')) $('#eEd').onclick=()=>editElecBill(b.id);
+  if($('#eDel')) $('#eDel').onclick=()=>{ const d=$('#eDel'); if(d.dataset.c!=='1'){ d.dataset.c='1'; d.textContent=`متأكد؟ بتنحذف فاتورة ${ePL(b.period)}`; setTimeout(()=>{ if(d.isConnected&&d.dataset.c==='1'){ d.dataset.c=''; d.innerHTML=`${ic('trash',15)} حذف الفاتورة` } },5000); return }
+    API.del('elecBills',b.id).then(()=>toast('انحذفت الفاتورة')).catch(errToast); render(); openElecAcc(ref) };
   $('#eNew').onclick=()=>editElecBill(null,ref);
   $('#eAccEd').onclick=()=>editElecAcc(ref);
 }
