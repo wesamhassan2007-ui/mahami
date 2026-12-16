@@ -86,6 +86,24 @@ service cloud.firestore {
       allow delete: if can('del') && (isTop() || inScope(resource.data.dept));
     }
 
+    // السيارات: المدير ومسؤول السيارات بيشوفوا كل شي، والسائق بيشوف سيارته وفحوصاته وبلاغاته
+    function carsAdmin() { return hasProfile() && (me().role == 'manager' || me().get('carsAdmin', false) == true); }
+    function myCar(d) { return hasProfile() && d.driverId == uid(); }
+    match /cars/{id} {
+      allow read: if carsAdmin() || myCar(resource.data);
+      allow write: if carsAdmin();
+    }
+    match /carChecks/{id} {
+      allow read: if carsAdmin() || myCar(resource.data);
+      allow create: if carsAdmin() || myCar(request.resource.data);
+      allow update, delete: if carsAdmin();
+    }
+    match /carFaults/{id} {
+      allow read: if carsAdmin() || myCar(resource.data) || (hasProfile() && resource.data.by == uid());
+      allow create: if carsAdmin() || (hasProfile() && request.resource.data.by == uid());
+      allow update, delete: if carsAdmin();
+    }
+
     // فواتير الكهرباء: المدير، ومساعد المدير، وأي وظيفة مشغّل إلها "فواتير الكهرباء"
     function canElec() {
       return hasProfile() && (me().role == 'manager'
