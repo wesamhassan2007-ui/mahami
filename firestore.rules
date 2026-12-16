@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد الصلاحيات لصفحة متابعة المهام (النسخة 5)
+// قواعد الصلاحيات لصفحة متابعة المهام (النسخة 6)
 // الصلاحيات بتنقرا من settings/roles، والمدير إله كل شي دايماً.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -84,6 +84,20 @@ service cloud.firestore {
       allow read: if isTop() || inScope(resource.data.dept);
       allow create, update: if (isTop() || inScope(request.resource.data.dept)) && request.resource.data.dept == 'project';
       allow delete: if can('del') && (isTop() || inScope(resource.data.dept));
+    }
+
+    // فواتير الكهرباء: المدير، ومساعد المدير، وأي وظيفة مشغّل إلها "فواتير الكهرباء"
+    function canElec() {
+      return hasProfile() && (me().role == 'manager'
+        || (exists(rolesPath()) && me().role in get(rolesPath()).data.roles
+            && get(rolesPath()).data.roles[me().role].perms.get('elec', me().role == 'assistant') == true)
+        || (!exists(rolesPath()) && me().role == 'assistant'));
+    }
+    match /elecAccounts/{id} {
+      allow read, write: if canElec();
+    }
+    match /elecBills/{id} {
+      allow read, write: if canElec();
     }
 
     // قسم المديرين: للي وظيفتهن "المدير" بس

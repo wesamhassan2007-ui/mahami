@@ -539,9 +539,26 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
 .bnav button.on{color:#fff;background:var(--navy2);box-shadow:inset 0 3px 0 var(--orange);border-radius:0 0 12px 12px}
 .bnav button.on .ic{color:var(--orange)}
 .badge{background:var(--danger);border:2px solid var(--navy);height:20px;line-height:16px;font-weight:800}
-.cielink{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0a2a8a,#0b3fd1);color:#fff;text-decoration:none;min-height:56px}
-.cielink b{font-size:22px}.cielink span{flex:1;display:flex;flex-direction:column;font-weight:600}.cielink small{font-weight:400;font-size:12px;opacity:.85}.cielink i{font-style:normal;font-size:22px}
-[dir=ltr] .cielink i{transform:scaleX(-1)}
+.pwho{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}.pwho span{font-size:12px;background:#F1F4F5;border-radius:999px;padding:2px 10px}
+.ehero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:linear-gradient(135deg,#0a2a8a,#0b3fd1);color:#fff;border-radius:16px;padding:16px}
+.ebig{font-size:34px;font-weight:800;line-height:1.1;margin:2px 0 6px;direction:ltr;text-align:start}.ebig small{font-size:14px}
+.erow2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px}
+.epill{border-radius:999px;padding:2px 10px;font-weight:700;font-size:12px}.epill.no{background:#ffe1dd;color:#b42318}.epill.ok{background:#d8f6e7;color:#0b6b4b}.epill.part{background:#fff3d6;color:#8a5a00}
+.edonut{width:92px;height:92px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*1%),#7fb0ff 0);display:grid;place-items:center;position:relative}
+.edonut::before{content:'';position:absolute;inset:14px;border-radius:50%;background:#0b3fd1}
+.edonut b,.edonut small{position:relative;grid-area:1/1;color:#fff}.edonut b{font-size:20px;margin-top:-12px}.edonut small{font-size:10px;margin-top:22px}
+.erow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:0 10px 0 0;background:var(--card)}.erow:last-child{border-bottom:0}
+[dir=ltr] .erow{padding:0 0 0 10px}
+.einfo{flex:1;display:flex;gap:10px;align-items:center;border:0;border-radius:0;background:transparent;padding:12px;text-align:start;min-width:0}
+.einfo .tbody{flex:1;min-width:0;display:flex;flex-direction:column}
+.eav{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#E3EDF4;color:#0b3fd1;font-size:14px}.eav.hi{background:#0a2a8a;color:#fff}
+.eamt{font-weight:800;font-size:17px;color:#0b3fd1;white-space:nowrap}
+.paybtn{flex:none;min-height:40px;border:0;border-radius:999px;padding:0 16px;font-weight:700;background:#16a34a;color:#fff}
+.paybtn.done{background:#64748b}.paybtn.ask{background:var(--danger)}
+.ebar{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:5px 0}
+.et{height:12px;background:#EEF1F4;border-radius:6px;overflow:hidden}.et i{display:block;height:100%;background:#0b3fd1;border-radius:6px}
+.g{color:var(--ok)}
+@media(max-width:420px){.ehero{grid-template-columns:1fr}.edonut{justify-self:center}}
 </style>
 </head>
 <body>
@@ -590,7 +607,6 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
     </div>
   </header>
   <div class="wrap" id="page-tasks">
-    <a class="cielink hidden" id="cieLink" href="https://claude.ai/artifact/7w24oCqajegfzbgZKZqcYx" target="_blank" rel="noopener"><b>⚡</b><span>فواتير الكهرباء CIE<small>5 كونتيرات، المبالغ، الدفع والمقارنة</small></span><i>‹</i></a>
     <div class="tabs" id="tabs"></div>
     <div class="stats" id="stats"></div>
     <div class="tools">
@@ -611,6 +627,7 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
   <div class="wrap hidden" id="page-lists"></div>
   <div class="wrap hidden" id="page-mgr"></div>
   <div class="wrap hidden" id="page-cars"></div>
+  <div class="wrap hidden" id="page-elec"></div>
   <div class="fabs">
     <button class="fab-mic" id="btnMic" aria-label="أمر صوتي" data-ic="mic"></button>
     <button class="primary fab" id="btnAdd" data-ic="plus"><span>مهمة جديدة</span></button>
@@ -623,6 +640,7 @@ header{background:var(--navy);color:#fff;border-bottom:0;border-top:6px solid va
     <button data-p="lists" data-ic="shared" id="navLists"><span>القوائم</span><b class="badge" id="bg-lists"></b></button>
     <button data-p="mgr" data-ic="shield" id="navMgr"><span>المديرين</span><b class="badge" id="bg-mgr"></b></button>
     <button data-p="cars" data-ic="car" id="navCars"><span>السيارات</span><b class="badge" id="bg-cars"></b></button>
+    <button data-p="elec" data-ic="zap" id="navElec" class="hidden"><span>الكهرباء</span><b class="badge" id="bg-elec"></b></button>
   </nav>
 </section>
 
@@ -667,10 +685,10 @@ const DEPTS = {
           fields:[{k:'phase',l:'مرحلة المشروع',t:'select',opts:['حفر وأساسات','عظم','تمديدات','تشطيب','تسليم']},{k:'floor',l:'الطابق / المكان'},{k:'contractor',l:'المقاول / المورد'},{k:'cost',l:'التكلفة',t:'number'},{k:'paid',l:'المدفوع',t:'number'}]}
 };
 const PHASES = DEPTS.project.fields[0].opts;
-const PERMS = [['seeAll','بيشوف كل الأقسام'],['create','بيضيف مهام'],['edit','بيعدّل تفاصيل المهام'],['del','بيحذف مهام'],['daily','بيدير اليومية'],['users','بيدير الموظفين'],['reports','التقارير وExcel']];
+const PERMS = [['seeAll','بيشوف كل الأقسام'],['create','بيضيف مهام'],['edit','بيعدّل تفاصيل المهام'],['del','بيحذف مهام'],['daily','بيدير اليومية'],['users','بيدير الموظفين'],['reports','التقارير وExcel'],['elec','فواتير الكهرباء']];
 const DEFAULT_ROLES = {
-  manager:  {name:'المدير',fixed:true,perms:{seeAll:true,create:true,edit:true,del:true,daily:true,users:true,reports:true}},
-  assistant:{name:'مساعد المدير',perms:{seeAll:true,create:true,edit:true,del:true,daily:true,users:true,reports:true}},
+  manager:  {name:'المدير',fixed:true,perms:{seeAll:true,create:true,edit:true,del:true,daily:true,users:true,reports:true,elec:true}},
+  assistant:{name:'مساعد المدير',perms:{seeAll:true,create:true,edit:true,del:true,daily:true,users:true,reports:true,elec:true}},
   head:     {name:'رئيس قسم',perms:{seeAll:false,create:true,edit:true,del:true,daily:true,users:false,reports:true}},
   worker:   {name:'عامل',perms:{seeAll:false,create:false,edit:false,del:false,daily:false,users:false,reports:false}}
 };
@@ -789,13 +807,13 @@ function seedProject(){
   T.forEach(t=>delete t.f);
   return {users:U,tasks:T};
 }
-const emptyMem = () => ({users:[],tasks:[],requests:[],routines:[],checks:[],personal:[],lists:[],listItems:[],mgrItems:[],milestones:[],cars:[],carChecks:[],carFaults:[],settings:{roles:{}}});
+const emptyMem = () => ({users:[],tasks:[],requests:[],routines:[],checks:[],personal:[],lists:[],listItems:[],mgrItems:[],milestones:[],cars:[],carChecks:[],carFaults:[],elecAccounts:[],elecBills:[],settings:{roles:{}}});
 const DB = {
   load(){ if(LIVE) return mem||(mem=emptyMem()); if(mem) return mem;
     try{const s=localStorage.getItem(KEY); if(s){mem=JSON.parse(s);
       if(!mem.users.some(u=>u.dept==='project') && !mem.tasks.some(t=>t.dept==='project')){ const P=seedProject(); mem.users.push(...P.users.filter(u=>!mem.users.some(x=>x.id===u.id))); mem.tasks.push(...P.tasks); this.save() }
       if(!mem.routines){ Object.assign(mem,seedExtras()); this.save() }
-      ['requests','routines','checks','personal','lists','listItems','mgrItems','milestones','cars','carChecks','carFaults'].forEach(k=>mem[k]=mem[k]||[]); mem.settings=mem.settings||{roles:{}};
+      ['requests','routines','checks','personal','lists','listItems','mgrItems','milestones','cars','carChecks','carFaults','elecAccounts','elecBills'].forEach(k=>mem[k]=mem[k]||[]); mem.settings=mem.settings||{roles:{}};
       if(!mem.cars.length && !mem._carsSeeded){ Object.entries(seedCars()).forEach(([k,v])=>mem[k].push(...v)); mem.users.forEach(u=>{ if(u.id==='u2'||u.id==='u6') u.carsAdmin=true }); mem._carsSeeded=1; this.save() }
       if(!mem.milestones.length && !mem._msSeeded){ mem.milestones.push(...seedMilestones()); mem._msSeeded=1; this.save() }
       if(!mem.mgrItems.length && !mem._mgrSeeded){ mem.mgrItems.push(...seedV3().mgrItems); mem._mgrSeeded=1; this.save() }
@@ -882,6 +900,7 @@ const ICONS = {
   mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
   out:'<path d="M7 17 17 7M7 7h10v10"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
+  zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   arrowR:'<path d="m9 18 6-6-6-6"/>',
   lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'
@@ -968,6 +987,7 @@ function render(){
   else if(UI.page==='lists') renderLists();
   else if(UI.page==='mgr') renderMgr();
   else if(UI.page==='cars') renderCars();
+  else if(UI.page==='elec') renderElec();
 }
 function renderTasks(){
   // التبويبات
@@ -1263,11 +1283,11 @@ let PREFILL = null;
 
 function showPage(p){
   UI.page=p;
-  ['tasks','daily','requests','mine','lists','mgr','cars'].forEach(k=>$('#page-'+k).classList.toggle('hidden',k!==p));
+  ['tasks','daily','requests','mine','lists','mgr','cars','elec'].forEach(k=>$('#page-'+k).classList.toggle('hidden',k!==p));
   document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   const add=$('#btnAdd');
-  add.querySelector('span').textContent={tasks:'مهمة جديدة',daily:'مهمة يومية',requests:'طلب جديد',mine:'إضافة لبرنامجي',lists:'قائمة جديدة',mgr:'بند جديد',cars:'سيارة جديدة'}[p];
-  add.classList.toggle('hidden', p==='tasks'?!canCreate() : p==='daily'?!canDaily() : p==='lists'?!isTop(me) : p==='cars'?!carsAdmin() : false);
+  add.querySelector('span').textContent={tasks:'مهمة جديدة',daily:'مهمة يومية',requests:'طلب جديد',mine:'إضافة لبرنامجي',lists:'قائمة جديدة',mgr:'بند جديد',cars:'سيارة جديدة',elec:'فاتورة جديدة'}[p];
+  add.classList.toggle('hidden', p==='tasks'?!canCreate() : p==='daily'?!canDaily() : p==='lists'?!isTop(me) : p==='cars'?!carsAdmin() : p==='elec'?!(canElec()&&eAccs().length) : false);
   if(p==='tasks') markSeen();
   window.scrollTo(0,0); render();
 }
@@ -1279,6 +1299,7 @@ $('#btnAdd').onclick=()=>{
   else if(UI.page==='lists') openList(null);
   else if(UI.page==='mgr') openItem(ctxMgr(),null);
   else if(UI.page==='cars') editCar(null);
+  else if(UI.page==='elec') editElecBill(null);
   else openMineItem(null);
 };
 $('#btnMic').onclick=()=>openVoice();
@@ -1297,8 +1318,9 @@ function updateBadges(){
   setBadge('mine', myItems().filter(x=>!x.done && x.date && x.date<=today()).length);
   const lsts=myLists(); $('#navLists').classList.toggle('hidden', !lsts.length && !isTop(me));
   const isMgr=me.role==='manager'; $('#navMgr').classList.toggle('hidden',!isMgr);
-  $('#cieLink').classList.toggle('hidden',!isMgr);
   $('#navCars').classList.toggle('hidden',!hasCarsAccess());
+  $('#navElec').classList.toggle('hidden',!canElec()); if(UI.page==='elec'&&!canElec()) showPage('tasks');
+  setBadge('elec', canElec() ? eBills().filter(b=>b.status!=='paid'&&b.due&&b.due<=today(5)).length : 0);
   setBadge('cars', hasCarsAccess() ? myCars().reduce((n,c)=>n+carAlerts(c).length,0) + (carsAdmin()?(DB.load().carChecks||[]).filter(x=>x.status==='pending').length:0) : 0);
   setBadge('mgr', isMgr ? DB.load().mgrItems.filter(x=>!x.done && x.date && x.date<=today()).length : 0);
   setBadge('lists', lsts.filter(l=>(l.members||[]).includes(me.id)).flatMap(l=>listItemsOf(l.id)).filter(x=>!x.done && x.date && x.date<=today()).length);
@@ -1716,7 +1738,8 @@ function openPerms(){
       <div class="prole" data-r="${k}">
         <div class="prh"><input class="pname" value="${esc(r.name)}" ${(!edit||r.fixed)?'disabled':''}><span class="small muted">${count(k)} موظف</span>
           ${edit&&!r.fixed&&!DEFAULT_ROLES[k]?`<button class="xbtn sm" data-delr="${k}" aria-label="حذف الوظيفة">${ic('trash',14)}</button>`:''}</div>
-        <div class="pgrid">${PERMS.map(([pk,pl])=>`<label class="sw ${r.perms?.[pk]?'on':''}"><input type="checkbox" data-p="${pk}" ${r.perms?.[pk]?'checked':''} ${(!edit||r.fixed)?'disabled':''}><span class="knob"></span>${pl}</label>`).join('')}</div>
+        <div class="pwho">${d.users.filter(u=>u.role===k&&u.active!==false).map(u=>`<span>${esc(u.name)}</span>`).join('')||'<span class="muted">ما في حدا بهالوظيفة</span>'}</div>
+        <div class="pgrid">${PERMS.map(([pk,pl])=>{ const on=pk==='elec'&&r.perms?.elec===undefined?k==='assistant':r.perms?.[pk]; return `<label class="sw ${on?'on':''}"><input type="checkbox" data-p="${pk}" ${on?'checked':''} ${(!edit||r.fixed)?'disabled':''}><span class="knob"></span>${pl}</label>` }).join('')}</div>
       </div>`).join('')}</div>
     ${edit?`<div class="sect"><h3>${ic('plus',15)} وظيفة جديدة</h3>
       <div class="row2"><div><label>اسم الوظيفة</label><input id="nrName" placeholder="مثلاً: محاسب، مشرف موقع، سائق"></div>
@@ -1935,6 +1958,143 @@ function renderCars(){
   if($('#drvCheck')) $('#drvCheck').onclick=()=>openWeekly(cars[0].id);
   if($('#drvFault')) $('#drvFault').onclick=()=>openFault(null,cars[0].id);
 }
+/* ================= فواتير الكهرباء (CIE) — المدير ومساعد المدير ================= */
+const canElec = () => !!me && (me.role==='manager' || (roleOf(me.role)?.perms?.elec ?? me.role==='assistant'));
+const ePL = p => p ? p.slice(5)+'/'+p.slice(0,4) : '';
+const eNext = p => { let [y,m]=p.split('-').map(Number); m+=2; if(m>12){m-=12;y++} return y+'-'+String(m).padStart(2,'0') };
+const ePrev = p => { let [y,m]=p.split('-').map(Number); m-=2; if(m<1){m+=12;y--} return y+'-'+String(m).padStart(2,'0') };
+const eN = n => Math.round(+n||0).toLocaleString('en-US');
+const eDL = d => d ? d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4) : '—';
+const eAccs = () => (DB.load().elecAccounts||[]).slice().sort((a,b)=>(a.order??99)-(b.order??99));
+const eBills = () => DB.load().elecBills||[];
+const ePeriods = () => [...new Set(eBills().map(b=>b.period))].sort();
+const eIni = n => String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function renderElec(){
+  const el=$('#page-elec'); if(!canElec()){ el.innerHTML=''; return }
+  const ps=ePeriods(); if(!UI.ePer||!ps.includes(UI.ePer)) UI.ePer=ps[ps.length-1]||'';
+  const cur=UI.ePer, accs=eAccs(), pb=eBills().filter(b=>b.period===cur);
+  const tot=pb.reduce((s,b)=>s+(+b.amount||0),0), cons=pb.filter(b=>+b.kwh>0), consA=cons.reduce((s,b)=>s+(+b.amount||0),0);
+  const paid=pb.filter(b=>b.status==='paid').length, unpaid=pb.filter(b=>b.status!=='paid');
+  const due=(unpaid.length?unpaid:pb).map(b=>b.due).filter(Boolean).sort()[0];
+  const left=due&&unpaid.length?Math.round((new Date(due+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5):null;
+  const pct=tot?Math.round(consA/tot*100):0;
+  let h=`<div class="phead"><h2>${ic('zap',20)} الكهرباء</h2><div class="muted small">فواتير CIE · المدير ومساعد المدير</div></div>`;
+  if(!accs.length){
+    el.innerHTML=h+`<div class="empty"><span class="eico">${ic('zap',28)}</span><div>ما في فواتير لسا</div><span class="small">استورد الفواتير اللي جهّزها Claude</span><div class="actions" style="justify-content:center"><button class="primary" id="eImp">${ic('upload',15)} استيراد من Claude</button></div></div>`;
+    $('#eImp').onclick=openElecImport; return }
+  h+=`<div class="ehero"><div><div class="small">المجموع ${esc(ePL(cur))}</div><div class="ebig">${eN(tot)} <small>FCFA</small></div>
+      <div class="small">${pb.length} فواتير${cons.length?` · ${cons.length} عليها استهلاك (<bdi dir="ltr">${eN(cons.reduce((s,b)=>s+(+b.kwh||0),0))} kWh</bdi>)`:''}${pb.length-cons.length?` · ${pb.length-cons.length} رسوم ثابتة بس`:''}</div>
+      ${pb.length?`<div class="erow2"><span>آخر مهلة: <b>${esc(eDL(due))}</b>${left!==null?(left>=0?` · باقي ${left} يوم`:` · متأخرة ${-left} يوم`):''}</span><span class="epill ${paid===pb.length?'ok':paid?'part':'no'}">${paid===pb.length?'مدفوعة كلها':paid?`مدفوع ${paid} من ${pb.length}`:'مش مدفوعة'}</span></div>`:''}</div>
+      <div class="edonut" style="--p:${pct}"><b>${pct}%</b><small>استهلاك</small></div></div>
+    <div class="tools2" style="margin:10px 0">${ps.length>1?`<select id="ePer" style="width:auto">${ps.slice().reverse().map(p=>`<option value="${p}" ${p===cur?'selected':''}>${esc(ePL(p))}</option>`).join('')}</select>`:''}<button class="tbtn" id="eImp">${ic('upload',15)} استيراد من Claude</button></div>
+    <div class="list">${accs.map(a=>{ const b=pb.find(x=>x.ref===a.ref);
+      return `<div class="erow"><button class="einfo" data-ea="${esc(a.ref)}"><span class="eav ${b&&+b.kwh>0?'hi':''}">${esc(eIni(a.name))}</span><span class="tbody"><span class="t">${esc(a.name)}</span><span class="meta"><span>كونتير ${esc(a.compteur)}</span>${b&&+b.kwh>0?`<span>${ic('zap',12)}<bdi dir="ltr">${eN(b.kwh)} kWh</bdi></span>`:''}</span></span><span class="eamt">${b?eN(b.amount):'—'}</span></button>
+        ${b?`<button class="paybtn ${b.status==='paid'?'done':''}" data-ep="${esc(b.id)}">${b.status==='paid'?'✓ مدفوعة'+(b.paidOn?' '+esc(eDL(b.paidOn).slice(0,5)):''):'Payé'}</button>`:''}</div>` }).join('')}</div>`;
+  const tots=ps.map(p=>({p,t:eBills().filter(b=>b.period===p).reduce((s,b)=>s+(+b.amount||0),0)})), mx=Math.max(1,...tots.map(x=>x.t));
+  h+=`<h3 class="sh">${ic('calendar',15)} المصروف من فترة لفترة</h3><div class="card">${tots.slice(-12).map((x,i,a)=>{ const pv=a[i-1]; const c=pv&&pv.t?x.t/pv.t-1:null;
+      return `<div class="ebar"><span>${esc(ePL(x.p))}</span><span class="et"><i style="width:${(x.t/mx*100).toFixed(1)}%"></i></span><span>${eN(x.t)}${c!==null?` <b class="${c>0.005?'txt-late':'g'}">${c>0?'▲':'▼'}${Math.abs(c*100).toFixed(0)}%</b>`:''}</span></div>` }).join('')}
+    ${tots.length<2?'<div class="small muted">المقارنة بتبيّن مع الفترة الجاية.</div>':''}</div>
+    <h3 class="sh">${ic('calendar',15)} الفترات الجاية</h3><div class="card">${(()=>{ let p=ps[ps.length-1], o=''; for(let i=0;i<3&&p;i++){ p=eNext(p); o+=`<div class="hrow"><b>${esc(ePL(p))}</b><span class="muted">لسا ما وصلت</span></div>` } return o })()}</div>`;
+  el.innerHTML=h;
+  if($('#ePer')) $('#ePer').onchange=e=>{ UI.ePer=e.target.value; renderElec() };
+  $('#eImp').onclick=openElecImport;
+  el.querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>openElecAcc(b.dataset.ea));
+  el.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>elecTogglePaid(b));
+}
+function elecTogglePaid(btn){
+  const b=eBills().find(x=>x.id===btn.dataset.ep); if(!b) return;
+  if(b.status==='paid' && btn.dataset.c!=='1'){ btn.dataset.c='1'; btn.textContent='ترجّعها مش مدفوعة؟'; btn.classList.add('ask'); setTimeout(()=>{ if(btn.isConnected) render() },4000); return }
+  const x={...b, status:b.status==='paid'?'unpaid':'paid', paidOn:b.status==='paid'?'':today(), paidBy:b.status==='paid'?'':me.id, updatedAt:Date.now()};
+  API.put('elecBills',x).then(()=>toast(x.status==='paid'?'انعلّمت مدفوعة':'رجعت مش مدفوعة')).catch(errToast); render();
+  if($('#modalRoot').innerHTML && UI.eAcc) openElecAcc(UI.eAcc);
+}
+function openElecAcc(ref){
+  const a=eAccs().find(x=>x.ref===ref); if(!a) return; UI.eAcc=ref;
+  const hist=eBills().filter(b=>b.ref===ref).sort((x,y)=>x.period<y.period?1:-1), b=hist.find(x=>x.period===UI.ePer)||hist[0];
+  const pr=b&&hist.find(x=>x.period===ePrev(b.period)), ch=b&&pr&&+pr.amount?(+b.amount/+pr.amount-1):null, hm=Math.max(1,...hist.map(x=>+x.amount||0));
+  openModal(`<div class="shead"><button class="xbtn" id="eBack" aria-label="رجوع">${ic('x',18)}</button><h2>${esc(a.name)}</h2></div>
+    <div class="cgrid2">
+      <div><span>رقم الكونتير</span><b dir="ltr">${esc(a.compteur)}</b></div><div><span>Référence</span><b dir="ltr">${esc(a.ref)}</b></div>
+      <div><span>Identifiant</span><b dir="ltr">${esc(a.ident)}</b></div><div><span>القوة</span><b><bdi dir="ltr">${esc(a.kva)} kVA</bdi> · <bdi dir="ltr">${esc(a.disj)}</bdi></b></div>
+      <div><span>كود التعرفة</span><b>${esc(a.tarif)}</b></div><div><span>التلفون</span><b dir="ltr">${esc(a.tel)}</b></div>
+      <div style="grid-column:1/-1"><span>العنوان</span><b>${esc(a.adresse)}</b></div>
+      ${b?`<div><span>فاتورة ${esc(ePL(b.period))}${b.num?' · رقم '+esc(b.num):''}</span><b><bdi dir="ltr">${eN(b.amount)} FCFA</bdi></b><small>${ch!==null?`${ch>0?'▲':'▼'} ${Math.abs(ch*100).toFixed(1)}% عن اللي قبلها`:''}</small></div>
+      <div><span>العدّاد</span><b dir="ltr">${eN(b.oldIdx)} → ${eN(b.newIdx)}</b><small><bdi dir="ltr">${eN(b.kwh)} kWh</bdi></small></div>
+      <div><span>آخر مهلة للدفع</span><b>${esc(eDL(b.due))}</b></div>
+      <div><span>الحالة</span><b class="${b.status==='paid'?'g':'txt-late'}">${b.status==='paid'?'مدفوعة'+(b.paidOn?' '+esc(eDL(b.paidOn)):''):'مش مدفوعة'}</b></div>`:''}
+    </div>
+    <div class="actions">${b?`<button class="paybtn ${b.status==='paid'?'done':''}" data-ep="${esc(b.id)}">${b.status==='paid'?'✓ مدفوعة':'Payé'}</button>${b.photo?`<button id="ePh">${ic('camera',15)} صورة الفاتورة</button>`:''}<button id="eEd">${ic('edit',15)} تعديل الفاتورة</button>`:''}<button id="eNew">${ic('plus',15)} فاتورة جديدة</button><button id="eAccEd">${ic('edit',15)} بيانات الكونتير</button></div>
+    ${hist.length?`<h3 class="sh">${ic('calendar',15)} الفواتير</h3>${hist.slice(0,12).map(x=>`<div class="ebar"><span>${esc(ePL(x.period))}</span><span class="et"><i style="width:${(+x.amount/hm*100).toFixed(1)}%"></i></span><span>${eN(x.amount)} <b class="${x.status==='paid'?'g':'txt-late'}">${x.status==='paid'?'✓':'•'}</b></span></div>`).join('')}`:''}
+    <div class="actions"><button id="eBack2">→ رجوع</button></div>`);
+  $('#eBack').onclick=$('#eBack2').onclick=()=>{ UI.eAcc=null; closeModal() };
+  $('#modalRoot').querySelectorAll('[data-ep]').forEach(x=>x.onclick=()=>elecTogglePaid(x));
+  if($('#ePh')) $('#ePh').onclick=()=>openModal(`<div class="shead"><button class="xbtn" id="pB" aria-label="رجوع">${ic('x',18)}</button><h2>${ic('camera',18)} ${esc(a.name)} · ${esc(ePL(b.period))}</h2></div><img src="${esc(b.photo)}" alt="" style="width:100%;border-radius:12px;display:block"><div class="actions"><button id="pB2">→ رجوع</button></div>`)||($('#pB').onclick=$('#pB2').onclick=()=>openElecAcc(ref));
+  if($('#eEd')) $('#eEd').onclick=()=>editElecBill(b.id);
+  $('#eNew').onclick=()=>editElecBill(null,ref);
+  $('#eAccEd').onclick=()=>editElecAcc(ref);
+}
+function editElecBill(id,ref){
+  const old=id&&eBills().find(x=>x.id===id), accs=eAccs();
+  const last=r=>eBills().filter(x=>x.ref===r).sort((x,y)=>x.period<y.period?1:-1)[0];
+  const r0=old?old.ref:(ref||accs[0]?.ref), lb=last(r0);
+  const b=old?{...old}:{ref:r0,period:lb?eNext(lb.period):'',num:'',amount:'',oldIdx:lb?lb.newIdx:'',newIdx:'',due:'',status:'unpaid',photo:''};
+  let photo=b.photo||'';
+  openModal(`<div class="shead"><button class="xbtn" id="mClose" aria-label="رجوع">${ic('x',18)}</button><h2>${ic('zap',18)} ${old?'تعديل الفاتورة':'فاتورة جديدة'}</h2></div>
+    <div class="row2"><div><label>الكونتير</label><select id="ebA" ${old?'disabled':''}>${accs.map(a=>`<option value="${esc(a.ref)}" ${a.ref===b.ref?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+      <div><label>الفترة</label><input id="ebP" type="month" value="${esc(b.period)}" ${old?'disabled':''}></div>
+      <div><label>المبلغ (FCFA)</label><input id="ebM" type="number" min="0" value="${esc(b.amount)}"></div>
+      <div><label>رقم الفاتورة</label><input id="ebN" value="${esc(b.num)}"></div>
+      <div><label>العدّاد القديم</label><input id="ebO" type="number" min="0" value="${esc(b.oldIdx)}"></div>
+      <div><label>العدّاد الجديد</label><input id="ebW" type="number" min="0" value="${esc(b.newIdx)}"></div>
+      <div><label>آخر مهلة للدفع</label><input id="ebD" type="date" value="${esc(b.due)}"></div>
+      <div><label>الحالة</label><select id="ebS"><option value="unpaid">مش مدفوعة</option><option value="paid" ${b.status==='paid'?'selected':''}>مدفوعة</option></select></div></div>
+    <label>${ic('camera',13)} صورة الفاتورة (بتنضغط لحالها)</label><input id="ebF" type="file" accept="image/*"><div class="small muted" id="ebFi">${photo?'في صورة محفوظة':''}</div>
+    <div class="err" id="ebErr"></div>
+    <div class="actions"><button class="primary" id="ebSv">حفظ</button><button id="ebC">→ رجوع</button>${old?`<button class="danger" id="ebDel" style="margin-right:auto">${ic('trash',15)} حذف</button>`:''}</div>`);
+  const back=()=>UI.eAcc?openElecAcc(UI.eAcc):closeModal();
+  $('#mClose').onclick=$('#ebC').onclick=back;
+  if(!old) $('#ebA').onchange=e=>{ const l=last(e.target.value); $('#ebO').value=l?l.newIdx:''; if(l&&!$('#ebP').value) $('#ebP').value=eNext(l.period) };
+  $('#ebF').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ photo=await shrink(f,1200); $('#ebFi').textContent=`الصورة انضغطت: ${Math.round(f.size/1024)} ← ${Math.round(photo.length*.75/1024)} كيلو` }catch(err){ $('#ebFi').textContent=err.message } };
+  $('#ebSv').onclick=()=>{
+    const period=$('#ebP').value, r=$('#ebA').value, amount=$('#ebM').value;
+    if(!period||!r||amount==='') return $('#ebErr').textContent='الكونتير والفترة والمبلغ لازم';
+    const nid=period+'_'+r; if(!old && eBills().some(x=>x.id===nid)) return $('#ebErr').textContent='في فاتورة لهالكونتير بهالفترة: افتحها وعدّلها';
+    const o=$('#ebO').value, w=$('#ebW').value, st=$('#ebS').value;
+    const x={...b,id:old?old.id:nid,ref:r,period,amount:+amount,num:$('#ebN').value.trim(),oldIdx:o===''?'':+o,newIdx:w===''?'':+w,kwh:(o!==''&&w!=='')?Math.max(0,+w-+o):(+b.kwh||0),due:$('#ebD').value,status:st,
+      paidOn:st==='paid'?(b.paidOn||today()):'',photo,updatedAt:Date.now(),...(old?{}:{createdAt:Date.now(),by:me.id})};
+    API.put('elecBills',x).then(()=>toast('انحفظت الفاتورة')).catch(errToast); UI.ePer=period; render(); back() };
+  if($('#ebDel')) $('#ebDel').onclick=()=>{ const d=$('#ebDel'); if(d.dataset.c!=='1'){d.dataset.c='1';d.textContent='متأكد؟';return} API.del('elecBills',old.id).catch(errToast); render(); back() };
+}
+function editElecAcc(ref){
+  const a={...eAccs().find(x=>x.ref===ref)}; const F=[['name','الاسم'],['compteur','رقم الكونتير'],['ident','Identifiant'],['kva','القوة (kVA)'],['disj','الديسجونكتور'],['tarif','كود التعرفة'],['tel','التلفون'],['adresse','العنوان']];
+  openModal(`<div class="shead"><button class="xbtn" id="mClose" aria-label="رجوع">${ic('x',18)}</button><h2>بيانات الكونتير</h2></div>
+    <div class="row2">${F.map(([k,l])=>`<div><label>${l}</label><input id="ea_${k}" value="${esc(a[k])}"></div>`).join('')}</div>
+    <div class="actions"><button class="primary" id="eaS">حفظ</button><button id="eaC">→ رجوع</button></div>`);
+  $('#mClose').onclick=$('#eaC').onclick=()=>openElecAcc(ref);
+  $('#eaS').onclick=()=>{ F.forEach(([k])=>a[k]=$('#ea_'+k).value.trim()); a.id=a.id||ref; API.put('elecAccounts',a).then(()=>toast('انحفظ')).catch(errToast); render(); openElecAcc(ref) };
+}
+function openElecImport(){
+  openModal(`<div class="shead"><button class="xbtn" id="mClose" aria-label="رجوع">${ic('x',18)}</button><h2>${ic('upload',18)} استيراد من Claude</h2></div>
+    <div class="small muted">افتح صفحة «Factures CIE» اللي عملها Claude، اضغط «Copier pour Mahami»، وارجع الصق هون.</div>
+    <textarea id="eiT" rows="5" placeholder="الصق هون" dir="ltr"></textarea><div class="err" id="eiE"></div>
+    <div class="actions"><button class="primary" id="eiS">استيراد</button><button id="eiC">→ رجوع</button></div>`);
+  $('#mClose').onclick=$('#eiC').onclick=closeModal;
+  $('#eiS').onclick=async()=>{
+    let d; try{ d=JSON.parse($('#eiT').value.trim()) }catch(e){ return $('#eiE').textContent='النص مش صحيح، انسخ من جديد' }
+    if(!d||d.app!=='mahami-elec'||!Array.isArray(d.accounts)||!Array.isArray(d.bills)) return $('#eiE').textContent='هيدا مش نص الكهرباء';
+    const s=v=>typeof v==='string'?v.slice(0,300):(typeof v==='number'&&isFinite(v)?v:'');
+    const per=/^\d{4}-\d{2}$/, dt=/^(\d{4}-\d{2}-\d{2})?$/, img=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+    const A=d.accounts.filter(a=>a&&/^[\w-]{4,30}$/.test(a.ref)).map(a=>({id:a.ref,ref:a.ref,order:+a.order||99,name:s(a.name),compteur:s(a.compteur),ident:s(a.ident),kva:s(a.kva),disj:s(a.disj),tarif:s(a.tarif),adresse:s(a.adresse),tel:s(a.tel),type:s(a.type)}));
+    const B=d.bills.filter(b=>b&&A.some(a=>a.ref===b.ref)&&per.test(b.period)).map(b=>{ const old=eBills().find(x=>x.id===b.period+'_'+b.ref);
+      return {id:b.period+'_'+b.ref,ref:b.ref,period:b.period,num:s(b.num),amount:+b.amount||0,oldIdx:s(b.oldIdx),newIdx:s(b.newIdx),kwh:+b.kwh||0,due:dt.test(b.due||'')?b.due||'':'',
+        status:old?old.status:(b.status==='paid'?'paid':'unpaid'),paidOn:old?old.paidOn||'':(dt.test(b.paidOn||'')?b.paidOn||'':''),photo:typeof b.photo==='string'&&img.test(b.photo)&&b.photo.length<700000?b.photo:(old?.photo||''),updatedAt:Date.now()} });
+    if(!A.length) return $('#eiE').textContent='ما لقيت كونتيرات بالنص';
+    $('#eiS').disabled=true; $('#eiE').textContent='عم ينحفظ…';
+    try{ for(const a of A) await API.put('elecAccounts',a); for(const b of B) await API.put('elecBills',b); toast(`انستوردت ${B.length} فواتير`); closeModal(); render() }
+    catch(e){ $('#eiS').disabled=false; $('#eiE').textContent=''; errToast(e) }
+  };
+}
+
 function openCar(id){
   const c=(DB.load().cars||[]).find(x=>x.id===id); if(!c) return; const adm=carsAdmin(), A=carAlerts(c), chks=carChecks(id).slice(0,5), flts=carFaults(id).slice(0,5);
   const lastChk=carChecks(id).find(x=>x.status!=='rejected');
@@ -2750,7 +2910,7 @@ const API = {
     me={id:user.uid,...p.data()}; mem=emptyMem(); mem.users=[me];
     this.subscribe(); startApp();
   },
-  sig(){ return [isTop(me),canDaily(),scopeOf(me).join('+'),carsAdmin()].join('|') },
+  sig(){ return [isTop(me),canDaily(),scopeOf(me).join('+'),carsAdmin(),canElec()].join('|') },
   subscribe(){
     const {fs,db}=this.fb; const onErr=e=>errToast(e); const C=n=>fs.collection(db,n); const W=fs.where;
     this.curSig=this.sig();
@@ -2781,6 +2941,7 @@ const API = {
     if(me.role==='manager') listen('mgrItems','all',C('mgrItems'));
     if(carsAdmin()){ listen('cars','all',C('cars')); listen('carChecks','all',C('carChecks')); listen('carFaults','all',C('carFaults')) }
     else { listen('cars','mine',Q('cars',W('driverId','==',me.id))); listen('carChecks','mine',Q('carChecks',W('driverId','==',me.id))); listen('carFaults','mine',Q('carFaults',W('driverId','==',me.id))) }
+    if(canElec()){ listen('elecAccounts','all',C('elecAccounts')); listen('elecBills','all',C('elecBills')) }
     if(isTop(me)) listen('milestones','all',C('milestones')); else if(inScope('project')) listen('milestones','dept',Q('milestones',W('dept','==','project')));
     this.unsubs.push(fs.onSnapshot(fs.doc(db,'settings','project'), s=>{ mem.settings.project=s.exists()?s.data():{}; render() }, ()=>{}));
     // بنود القوائم المشتركة: منفتح مستمع لكل قائمة
@@ -2794,7 +2955,7 @@ const API = {
   },
   stop(){ this.unsubs.forEach(u=>u()); this.unsubs=[]; this.src={} },
   async put(col,obj){
-    const data=DB.load(); const arr=data[col]; const i=arr.findIndex(x=>x.id===obj.id); if(i<0) arr.push(obj); else arr[i]=obj; DB.save();
+    const data=DB.load(); const arr=data[col]||(data[col]=[]); const i=arr.findIndex(x=>x.id===obj.id); if(i<0) arr.push(obj); else arr[i]=obj; DB.save();
     if(!LIVE) return; const {fs,db}=this.fb; const {id,...rest}=obj;
     const ref = col==='personal' ? fs.doc(db,'personal',me.id,'items',id) : col==='listItems' ? fs.doc(db,'lists',obj.listId,'items',id) : fs.doc(db,col,id);
     if(col==='listItems') delete rest.listId;
@@ -2813,7 +2974,7 @@ const API = {
       const {fs,db}=this.fb;
       await fs.deleteDoc(fs.doc(db,'personal',me.id,'items',id));
     }
-    const data=DB.load(); data[col]=data[col].filter(x=>x.id!==id); DB.save();
+    const data=DB.load(); data[col]=(data[col]||[]).filter(x=>x.id!==id); DB.save();
     if(!LIVE || col==='personal') return; const {fs,db}=this.fb;
     return fs.deleteDoc(col==='listItems' ? fs.doc(db,'lists',listId,'items',id) : fs.doc(db,col,id));
   },
