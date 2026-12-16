@@ -2033,6 +2033,71 @@ function openElecAcc(ref){
   $('#eNew').onclick=()=>editElecBill(null,ref);
   $('#eAccEd').onclick=()=>editElecAcc(ref);
 }
+
+/* ---- قراءة فاتورة CIE من الصورة: مجانية، جوّا التلفون (tesseract.js) ---- */
+// elecParse(text, accs): reads a CIE bill OCR text. accs = known accounts [{ref,ident,compteur,name}]
+function elecParse(raw,accs){
+  accs=accs||[];
+  const t=raw.replace(/\r/g,''), T=t.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g,'0').replace(/(?<=\d)[Il|](?=\d)/g,'1');
+  const D=T.replace(/\D/g,''); const U=T.toUpperCase();
+  const r={}; let m;
+  // account: exact ref, then identifiant, compteur, then name words
+  const hit=a=>[a.ref,a.ident,a.compteur].filter(x=>x&&String(x).length>=8).some(x=>D.includes(String(x)));
+  let acc=accs.find(a=>a.ref&&D.includes(String(a.ref)))||accs.find(hit);
+  if(!acc){ const sc=accs.map(a=>{ const w=String(a.name||'').toUpperCase().split(/[^A-Z]+/).filter(x=>x.length>=4&&!['COTE','IVOIRE'].includes(x));
+      return [a, w.filter(x=>U.includes(x)).length/(w.length||1)] }).sort((x,y)=>y[1]-x[1]);
+    // names that share words (EUROFEU-CI vs EUROFEU COTE D'IVOIRE) need extra clue
+    if(sc[0]&&sc[0][1]>0&&!(sc[1]&&sc[1][1]===sc[0][1])) acc=sc[0][0];
+    if(!acc){ const eu=accs.filter(a=>/EUROFEU/i.test(a.name||'')); if(eu.length&&/EUROF/.test(U)) acc=/IVOIRE|COTE|D.IVO/.test(U)?eu.find(a=>/IVOIRE/i.test(a.name)):eu.find(a=>!/IVOIRE/i.test(a.name)) } }
+  if(!acc&&(m=T.match(/0\s?2\s?4\s?0\s?6\s?2\s?4\s?0\s?0\s?0\s?(\d)\s?(\d)\s?(\d)/))) r.ref=m[0].replace(/\s/g,'');
+  if(acc){ r.ref=acc.ref; r.matched=1 }
+  if(m=T.match(/P[EÉ]RIODE\s*:?\s*(\d{2})\s*\/\s*(20\d{2})/i)) r.period=m[2]+'-'+m[1];
+  else if(m=T.match(/\bau\s*:?\s*\d{2}\s*\/\s*(\d{2})\s*\/\s*(20\d{2})/i)) r.period=m[2]+'-'+m[1];
+  if(m=T.match(/[°º]\s?(\d{3})\b/)) r.num=m[1];
+  else if(m=T.match(/TENSION\s*N\s*[°o º"'’]?\s*(\d{2,4})/i)) r.num=m[1];
+  if(m=T.match(/paiement[^\d\n]{0,12}(\d{2})\s*\/\s*(\d{2})\s*\/\s*(20\d{2})/i)) r.due=m[3]+'-'+m[2]+'-'+m[1];
+  else { const ds=[...T.matchAll(/\b(\d{2})\/(\d{2})\/(20\d{2})\b/g)].map(x=>x[3]+'-'+x[2]+'-'+x[1]).filter(x=>+x.slice(5,7)>=1&&+x.slice(5,7)<=12&&+x.slice(8)<=31).sort();
+    if(ds.length){ const mx=ds[ds.length-1];
+      if(r.period&&mx.slice(0,7)>r.period) r.due=mx;
+      else { // latest date = date of issue: due is one month later, period = issue month
+        if(!r.period){ r.period=mx.slice(0,7); (r.guess=r.guess||[]).push('period') }
+        const [y,mo,d]=mx.split('-').map(Number), n=new Date(Date.UTC(y,mo,d)); r.due=n.toISOString().slice(0,10); (r.guess=r.guess||[]).push('due') } } }
+  const amt=s=>+s.replace(/\D/g,'');
+  if(m=T.match(/MONTANT\s*A\s*R[EÉ]GLER\s*:?\s*(\d{1,3}(?:[ .,]\d{3})+|\d{3,7})/i)) r.amount=amt(m[1]);
+  if(!r.amount&&(m=T.match(/TOTAL\s*FACTURE[^\d\n]{0,15}(\d{1,3}(?:[ .,]\d{3})+)/i))) r.amount=amt(m[1]);
+  // index line: after compteur number
+  const cpt=acc&&acc.compteur?String(acc.compteur):(T.match(/\b2420\d{7}\b/)||[])[0];
+  if(cpt){ const line=T.split('\n').find(l=>l.replace(/\s/g,'').includes(cpt));
+    if(line){ const tok=(line.replace(/\s/g,' ').split(cpt.slice(-4))[1]||'').match(/\d+/g)||[];
+      const N=(a,b)=>+tok.slice(a,b).join('');
+      outer: for(let i=1;i<=Math.min(3,tok.length);i++) for(let j=i+1;j<=Math.min(i+3,tok.length);j++) for(let k=j+1;k<=Math.min(j+3,tok.length);k++){
+        const ok=(a,b)=>tok.slice(a,b).every((x,q)=>q===0||x.length===3);
+        const o=N(0,i),n=N(i,j),d=N(j,k); if(ok(0,i)&&ok(i,j)&&ok(j,k)&&o+d===n&&n>=o){ r.oldIdx=o;r.newIdx=n;r.kwh=d;break outer } } } }
+  return r;
+}
+function elecLoadOCR(){
+  if(window.Tesseract) return Promise.resolve();
+  return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    sc.onload=res; sc.onerror=()=>rej(new Error('ما قدرت حمّل القارئ: تأكد من الإنترنت')); document.head.appendChild(sc) });
+}
+function elecCanvas(img,rot,max){
+  const k=Math.min(1,max/Math.max(img.width,img.height)), w=Math.round(img.width*k), h=Math.round(img.height*k), c=document.createElement('canvas'), side=rot%180!==0;
+  c.width=side?h:w; c.height=side?w:h; const g=c.getContext('2d'); g.translate(c.width/2,c.height/2); g.rotate(rot*Math.PI/180); g.drawImage(img,-w/2,-h/2,w,h); return c;
+}
+async function elecReadBill(file,step){
+  const img=await new Promise((res,rej)=>{ const i=new Image(), u=URL.createObjectURL(file); i.onload=()=>{URL.revokeObjectURL(u);res(i)}; i.onerror=()=>rej(new Error('ما قدرت أقرا الصورة')); i.src=u });
+  step('عم حمّل القارئ (أول مرة بس بياخد شوي)…'); await elecLoadOCR();
+  const w=await Tesseract.createWorker('fra',1); let best={r:{},rot:0,score:-1};
+  try{ const rots=[0,90,270,180];
+    for(let i=0;i<rots.length;i++){ step(`عم إقرا الفاتورة… (${i+1}/${rots.length})`);
+      const {data}=await w.recognize(elecCanvas(img,rots[i],1800)); const r=elecParse(data.text,eAccs());
+      const score=(r.matched?3:0)+(r.amount?2:0)+(r.period?1:0)+(r.num?1:0); if(score>best.score) best={r,rot:rots[i],score};
+      if(r.amount&&(r.matched||r.period)) break } }
+  finally{ w.terminate() }
+  // الصورة المحفوظة: مقلوبة صح ومضغوطة متل العادة
+  let c=elecCanvas(img,best.rot,1200), out=c.toDataURL('image/jpeg',.6); if(out.length>150000) out=c.toDataURL('image/jpeg',.4); if(out.length>150000){ c=elecCanvas(img,best.rot,800); out=c.toDataURL('image/jpeg',.45) }
+  return {r:best.r,photo:out};
+}
 function editElecBill(id,ref){
   const old=id&&eBills().find(x=>x.id===id), accs=eAccs();
   const last=r=>eBills().filter(x=>x.ref===r).sort((x,y)=>x.period<y.period?1:-1)[0];
@@ -2040,6 +2105,7 @@ function editElecBill(id,ref){
   const b=old?{...old}:{ref:r0,period:lb?eNext(lb.period):'',num:'',amount:'',oldIdx:lb?lb.newIdx:'',newIdx:'',due:'',status:'unpaid',photo:''};
   let photo=b.photo||'';
   openModal(`<div class="shead"><button class="xbtn" id="mClose" aria-label="رجوع">${ic('x',18)}</button><h2>${ic('zap',18)} ${old?'تعديل الفاتورة':'فاتورة جديدة'}</h2></div>
+    ${old?'':`<button class="primary" id="ebCam" style="width:100%;padding:14px;font-size:16px">${ic('camera',18)} صوّر الفاتورة وأنا بعبّي المعلومات</button><input id="ebCamF" type="file" accept="image/*" capture="environment" hidden><div class="small" id="ebOcr" style="margin:6px 0 10px"></div>`}
     <div class="row2"><div><label>الكونتير</label><select id="ebA" ${old?'disabled':''}>${accs.map(a=>`<option value="${esc(a.ref)}" ${a.ref===b.ref?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
       <div><label>الفترة</label><input id="ebP" type="month" value="${esc(b.period)}" ${old?'disabled':''}></div>
       <div><label>المبلغ (FCFA)</label><input id="ebM" type="number" min="0" value="${esc(b.amount)}"></div>
@@ -2055,6 +2121,19 @@ function editElecBill(id,ref){
   $('#mClose').onclick=$('#ebC').onclick=back;
   if(!old) $('#ebA').onchange=e=>{ const l=last(e.target.value); $('#ebO').value=l?l.newIdx:''; if(l&&!$('#ebP').value) $('#ebP').value=eNext(l.period) };
   $('#ebF').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ photo=await shrink(f,1200); $('#ebFi').textContent=`الصورة انضغطت: ${Math.round(f.size/1024)} ← ${Math.round(photo.length*.75/1024)} كيلو` }catch(err){ $('#ebFi').textContent=err.message } };
+  if($('#ebCam')){ $('#ebCam').onclick=()=>$('#ebCamF').click();
+    $('#ebCamF').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const st=$('#ebOcr'), btn=$('#ebCam'); btn.disabled=true; st.className='small muted';
+      try{ const {r,photo:ph}=await elecReadBill(f,t=>st.textContent=t); photo=ph; $('#ebFi').textContent='الصورة انحفظت مع الفاتورة';
+        const mark=(sel,v,guess)=>{ if(v===undefined||v===''||v===null) return; const el=$(sel); el.value=v; el.style.outline='2px solid '+(guess?'#f59e0b':'#16a34a') };
+        const g=r.guess||[];
+        if(r.ref&&eAccs().some(a=>a.ref===r.ref)){ $('#ebA').value=r.ref; $('#ebA').onchange({target:$('#ebA')}); $('#ebA').style.outline='2px solid #16a34a' }
+        mark('#ebP',r.period,g.includes('period')); mark('#ebM',r.amount); mark('#ebN',r.num); mark('#ebD',r.due,g.includes('due'));
+        if(r.oldIdx!==undefined){ mark('#ebO',r.oldIdx); mark('#ebW',r.newIdx) }
+        else { const l=last($('#ebA').value); if(l&&+l.kwh===0&&l.newIdx!=='') mark('#ebW',l.newIdx,true) }
+        const miss=[!r.matched&&'الكونتير',!r.amount&&'المبلغ',!r.period&&'الفترة'].filter(Boolean);
+        st.className='small'; st.innerHTML=(miss.length?`⚠️ ما قدرت إقرا: ${miss.join('، ')}. عبّيهن بإيدك.<br>`:'✅ عبّيت المعلومات من الصورة.<br>')+'<span class="muted">الأخضر قريتو، البرتقالي تقدير. راجع الأرقام قبل ما تحفظ.</span>' }
+      catch(err){ st.className='small'; st.textContent='⚠️ '+err.message+' — فيك تعبّي بإيدك.' }
+      finally{ btn.disabled=false; e.target.value='' } } }
   $('#ebSv').onclick=()=>{
     const period=$('#ebP').value, r=$('#ebA').value, amount=$('#ebM').value;
     if(!period||!r||amount==='') return $('#ebErr').textContent='الكونتير والفترة والمبلغ لازم';
