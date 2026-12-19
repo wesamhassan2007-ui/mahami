@@ -677,6 +677,33 @@ button.fab,button.primary.fab{background:linear-gradient(180deg,#E0434B,#B01F29)
 .bnav button.on .ic{color:var(--green2)}
 .badge{background:var(--danger);border:2px solid var(--green2)}
 .fabs{bottom:calc(92px + env(safe-area-inset-bottom))}
+
+/* ألوان مطابقة للصور */
+:root{--green:#004D3D;--green2:#02372D;--green3:#0B5C4A;--gold:#C9A266;--gold2:#E7CA92;--gold3:#9A7440;
+  --bg:#FAF7F2;--card:#FDFBF6;--line:#EEE4D3;--line2:#DCC9AB;--accent:#004D3D;--ink:#14241F}
+.task{background:#FDFBF6;border-color:#E9DCC4}
+.task.is-late{border-color:#E9DCC4}
+.fab-mic{background:radial-gradient(circle at 40% 30%,#1B6B62,#02453E 65%)}
+
+/* أزرار 3D */
+.tab,.tbtn,.seg,.status-btns button,.days button,.btn{background:linear-gradient(180deg,#FFFFFF 0%,#F6EFE2 100%);border:1.5px solid #E3D3B5;box-shadow:inset 0 1.5px 0 #fff,inset 0 -2px 0 rgba(156,116,64,.12),0 3px 0 #E2D2B2,0 8px 16px rgba(120,90,40,.14)}
+.tab:active,.tbtn:active,.status-btns button:active,.btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #E2D2B2,0 3px 8px rgba(120,90,40,.12)}
+.tab.on,.tab.on.t-fire,.tab.on.t-build,.tab.on.t-admin,.tab.on.t-project,.tab.on.t-market,.seg button.on,.tbtn.on,.days button.on,.status-btns button.on{background:linear-gradient(180deg,#0F6D57 0%,#004D3D 55%,#02372D 100%);border-color:#02372D;color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 0 var(--gold),0 9px 16px rgba(2,55,45,.35)}
+.seg{overflow:visible;padding:3px}.seg button{border-radius:13px}
+.hbtn,.xbtn{background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.32),rgba(255,255,255,.06) 45%,rgba(0,0,0,.25) 100%);border:2px solid var(--gold);box-shadow:inset 0 2px 3px rgba(255,255,255,.25),inset 0 -3px 5px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.35)}
+.logo,.logo.big{background:linear-gradient(150deg,#F7E6B8 0%,#D9B676 40%,#B08843 75%,#8E6B2E 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.7),inset 0 -3px 4px rgba(0,0,0,.25),0 5px 12px rgba(0,0,0,.35)}
+.stats{background:linear-gradient(180deg,#FFFFFF,#F8F1E4);box-shadow:inset 0 1.5px 0 #fff,0 4px 0 #E8DBC1,0 10px 20px rgba(120,90,40,.14)}
+.task,.wcard,.card,.psum,.cal,.empty{box-shadow:inset 0 1.5px 0 #fff,0 3px 0 #EADDC4,0 10px 20px rgba(120,90,40,.12)}
+.task.is-late{box-shadow:inset -5px 0 0 var(--danger),inset 0 1.5px 0 #fff,0 3px 0 #EADDC4,0 10px 20px rgba(120,90,40,.12)}
+[dir=ltr] .task.is-late{box-shadow:inset 5px 0 0 var(--danger),inset 0 1.5px 0 #fff,0 3px 0 #EADDC4,0 10px 20px rgba(120,90,40,.12)}
+.stub.s-late{background:linear-gradient(170deg,#EE5560 0%,#C62832 50%,#9E1A23 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.35),inset 0 -3px 4px rgba(0,0,0,.25),0 4px 0 #8A1720,0 8px 14px rgba(198,40,50,.35)}
+button.primary{background:linear-gradient(180deg,#127A61 0%,#004D3D 55%,#02372D 100%);border:2px solid var(--gold);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -4px 0 rgba(0,0,0,.25),0 5px 0 #8E6B2E,0 12px 22px rgba(2,55,45,.35)}
+button.primary:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 2px 0 #8E6B2E,0 5px 10px rgba(2,55,45,.3)}
+button.fab,button.primary.fab{background:linear-gradient(180deg,#F0646C 0%,#D02F3A 45%,#A01C26 100%);border:2px solid rgba(255,220,200,.55);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 0 rgba(0,0,0,.2),0 5px 0 #7E141C,0 12px 22px rgba(176,31,41,.4)}
+.fab-mic{background:radial-gradient(circle at 35% 25%,#3E9A8E,#0B5A52 45%,#02372D 100%);border:3px solid var(--gold);box-shadow:inset 0 2px 3px rgba(255,255,255,.35),inset 0 -4px 6px rgba(0,0,0,.35),0 0 0 4px rgba(231,202,146,.35),0 10px 20px rgba(2,55,45,.4)}
+.bnav{background:linear-gradient(180deg,#0F6D57,#02372D);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),0 10px 24px rgba(2,55,45,.4)}
+.bnav button.on{background:linear-gradient(150deg,#F7E6B8 0%,#D9B676 40%,#B08843 80%);box-shadow:inset 0 2px 1px rgba(255,255,255,.7),inset 0 -3px 3px rgba(0,0,0,.2),0 4px 8px rgba(0,0,0,.35);transform:translateY(-3px)}
+.inp input,input,select,textarea{box-shadow:inset 0 2px 4px rgba(120,90,40,.08)}
 </style>
 </head>
 <body>
